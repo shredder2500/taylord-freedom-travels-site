@@ -123,3 +123,8 @@ body[data-service="yacht"] .service-image img{aspect-ratio:392/490;max-height:no
 @media(max-width:760px){.hero{padding-bottom:20px}.hero-image img{height:168px}.hero-actions .MuiButton-root.primary{padding:10px 12px;font-size:.82rem}.hero-actions .quote-email-fallback.MuiButton-root.text-link{font-size:.78rem}.hero-actions .hero-explore{font-size:.8rem}}
 
 @media(max-width:360px){.service-intro .service-heading h1{font-size:1.95rem}}
+
+/* A dedicated, readable information destination, not a footer-sized fragment. */
+.privacy-information p{max-width:76ch;margin:12px 0;font-size:.94rem;line-height:1.65}
+.privacy-information a{text-decoration:underline;text-underline-offset:3px}
+.privacy-information h2:focus{outline:2px solid var(--accent);outline-offset:5px;border-radius:3px}

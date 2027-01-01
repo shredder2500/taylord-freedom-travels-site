@@ -5,7 +5,7 @@ import {
   Button, IconButton, Card, Dialog, TextField, Checkbox,
   FormControlLabel, Snackbar, Accordion, AccordionSummary, AccordionDetails
 } from "@mui/material";
-import { Hero, Advisor, Process, PlanningGuide, Resources, Closing, Footer } from "./content.jsx";
+import { Hero, Advisor, Process, PlanningGuide, Resources, PrivacyInformation, Closing, Footer } from "./content.jsx";
 import { trips } from "./trips.js";
 import { servicePath, serviceRoutes } from "./service-routes.js";
 import { QuoteAction } from "./quote-action.jsx";
@@ -292,6 +292,30 @@ function App() {
     window.addEventListener("storage",onStorage);
     return () => {window.removeEventListener("pageshow",syncSaved);window.removeEventListener("storage",onStorage);};
   },[]);
+  // React can mount after the browser's initial fragment-navigation attempt.
+  // Resolve the real target after mounting and after same-document navigation.
+  useLayoutEffect(() => {
+    const navigateFragment = () => {
+      const hash = window.location.hash;
+      if (!hash) return;
+      const target = document.getElementById(hash.slice(1));
+      if (!target) return;
+      if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:"start",behavior:"instant"});
+    };
+    navigateFragment();
+    // Font loading can move late-page targets; preserve the initial fragment
+    // only if the visitor hasn't moved the focus or changed the fragment.
+    const initialHash = window.location.hash;
+    let mounted = true;
+    document.fonts.ready.then(() => {
+      if (mounted && initialHash && location.hash === initialHash &&
+          document.activeElement?.id === initialHash.slice(1)) navigateFragment();
+    });
+    window.addEventListener("hashchange", navigateFragment);
+    return () => {mounted = false;window.removeEventListener("hashchange",navigateFragment);};
+  }, []);
   function toggleSave(id) {
     const next = (storageWriteFailed.current ? null : readSaved()) ?? new Set(saved);
     if (next.has(id)) { next.delete(id);announce("Removed from your saved ideas."); }
@@ -330,7 +354,7 @@ function App() {
       {serviceId ? <ServicePage id={serviceId} saved={saved} toggleSave={toggleSave} onPlan={openPlanner}/> : <>
       <Hero onPlan={openPlanner}/>
       <Discovery saved={saved} toggleSave={toggleSave} openCompare={e=>{if(saved.size>=2)open({type:"comparison"},e)}} announce={announce}/>
-      <Advisor onPlan={openPlanner}/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><Closing onPlan={openPlanner}/>
+      <Advisor onPlan={openPlanner}/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><PrivacyInformation/><Closing onPlan={openPlanner}/>
       </>}
     </main>
     <Footer siteRoot={siteRoot}/>
@@ -351,6 +375,7 @@ function ContactFallback() {
     <h1>Taylor'd Freedom Travels</h1>
     <p>The interactive page is temporarily unavailable. You can still contact Dalena directly to discuss your trip.</p>
     <p><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><br/><a href="tel:+16562253636">(656) 225-3636</a></p>
+    {serviceId ? <a href={siteRoot+"#privacy"}>About your information</a> : <PrivacyInformation showSavedLink={false}/>}
   </main>;
 }
 class SiteErrorBoundary extends React.Component {
