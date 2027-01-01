@@ -25,7 +25,7 @@ GitHub Actions builds the locked dependencies and deploys dist/ to GitHub Pages 
 
 ## Assets
 
-Owner-provided logo and portrait are reused, and the five categories use license-verified illustrative Unsplash photographs with responsive WebP assets. See PHOTO-CREDITS.md for source attribution. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
+Owner-provided logo and portrait are reused, and the five categories use license-verified illustrative Unsplash photographs with responsive WebP assets. See PHOTO-CREDITS.md for preview source attribution and PHOTO-LAUNCH-CHECKLIST.md for the six owner-supplied travel images required before production launch. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
 
 
 ## Browser regression test
