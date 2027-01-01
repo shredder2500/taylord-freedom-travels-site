@@ -44,3 +44,16 @@
   #trip-form .form-privacy{font-size:.76rem;padding:8px 10px;margin:10px 0}
   #trip-form button[type=submit]{width:100%;padding:11px 18px}
 }
+
+/* Keep shortlist access next to discovery, not below the entire grid. */
+.discovery-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px 16px;flex-wrap:wrap;color:var(--muted);font-size:.85rem}
+.discovery-actions p{margin:0;line-height:1.5}
+.MuiButton-root.shortlist-filter{display:inline-flex;flex-shrink:0;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:24px;color:var(--ink);font-weight:650;white-space:nowrap}
+.MuiButton-root.shortlist-filter:hover,.MuiButton-root.shortlist-filter[aria-pressed="true"]{background:var(--soft);border-color:var(--ink)}
+.MuiButton-root.shortlist-filter:focus-visible,.MuiButton-root.shortlist-view:focus-visible,.shortlist-empty .MuiButton-root:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.MuiButton-root.shortlist-view,.shortlist-empty .MuiButton-root.text-link{min-height:44px;color:var(--accent);font-size:.85rem;white-space:nowrap}
+.shortlist-empty{padding:16px 0 8px;color:var(--muted);font-size:.9rem}
+@media(max-width:760px){
+  .discovery-actions{justify-content:space-between;flex-wrap:nowrap;gap:8px;margin-top:4px;font-size:.8rem}
+  .MuiButton-root.shortlist-filter{padding:5px 9px;font-size:.8rem}
+}

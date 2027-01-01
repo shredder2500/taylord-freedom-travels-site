@@ -107,6 +107,8 @@ function Field({ label, name, value, onChange, options, id, type = "text", place
 }
 function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
   const [filter, setFilter] = useState("all");
+  const savedFilterRef = useRef(null);
+  const showSaved = () => { setFilter("saved"); savedFilterRef.current?.focus(); };
   const [showShare, setShowShare] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy shortlist");
   const shareRef = useRef(null);
@@ -133,20 +135,21 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
     }
   };
   return <section id="discover" className="discovery" aria-labelledby="discovery-title">
-    <div className="section-heading"><div><h2 id="discovery-title">Find your kind of getaway.</h2></div><p>Explore trip styles and save your favorites.</p></div>
+    <div className="section-heading"><div><h2 id="discovery-title">Find your kind of getaway.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart on any trip to save it."}</p><Button ref={savedFilterRef} type="button" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => setFilter(filter === "saved" ? "all" : "saved")}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
     <ToggleButtonGroup exclusive value={filter} className="filters" aria-label="Filter inspiration" onChange={(_, next) => {if (next) setFilter(next);}}>
       {[["all","All inspiration"],["cruise","Cruises"],["resort","All-inclusives"],["couples","Couples’ trips"]].map(([value, name]) => <ToggleButton key={value} value={value} data-filter={value}>{name}</ToggleButton>)}
     </ToggleButtonGroup>
-    <div className="destinations" data-filter={filter}>
-      {cards.map(card => <Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter !== "all" && filter !== card.category}>
+    <div className="destinations" id="trip-cards" data-filter={filter}>
+      {cards.map(card => <Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter === "saved" ? !saved.has(card.id) : filter !== "all" && filter !== card.category}>
         <div className="card-photo"><img src={"./assets/" + card.image} srcSet={card.imageSet} sizes={card.imageSet ? "(max-width: 360px) 88vw, (max-width: 850px) 43vw, (max-width: 1120px) 29vw, 18vw" : undefined} alt={card.alt} loading="lazy" decoding="async" />
-          <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => toggleSave(card.id)}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
+          <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => { if (filter === "saved") savedFilterRef.current?.focus(); toggleSave(card.id); }}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
         </div>
         <div className="card-copy"><h3>{trips[card.id].name}</h3><p className="card-description">{card.description}</p>
         <Button type="button" className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name} onClick={e => openDetails(card.id, e)}>Explore <span aria-hidden="true">→</span></Button></div>
       </Card>)}
     </div>
-    <div className="inspiration-tools"><div className="saved-summary"><strong>Saved ideas (<span id="saved-count">{saved.size}</span>)</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Tap a heart to start your shortlist."}</span></div><div className="saved-actions"><Button type="button" className="text-link" data-compare disabled={saved.size<2} onClick={openCompare}>Compare</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share shortlist</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
+    {filter === "saved" && !saved.size && <div className="shortlist-empty"><p>No saved ideas yet. Explore trips and save the ones you like.</p><Button type="button" className="text-link" onClick={() => {setFilter("all"); savedFilterRef.current?.focus();}}>Browse all trips</Button></div>}
+    <div className="inspiration-tools"><div className="saved-summary"><strong>Your shortlist</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Save ideas to compare or share."}</span>{saved.size > 0 && filter !== "saved" && <Button type="button" className="text-link shortlist-view" onClick={showSaved}>View saved ideas</Button>}</div><div className="saved-actions"><Button type="button" className="text-link" data-compare disabled={saved.size<2} onClick={openCompare}>Compare</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share shortlist</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
         <Field label="Your shortlist" id="share-text" value={shareText(saved)} readOnly rows={4} inputRef={shareRef} />
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
       </div>

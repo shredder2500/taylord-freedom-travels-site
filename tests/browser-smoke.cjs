@@ -70,6 +70,37 @@ async function serve() {
       await call("Input.dispatchMouseEvent",{type:"mousePressed",x:point.x,y:point.y,button:"left",clickCount:1});
       await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:point.x,y:point.y,button:"left",clickCount:1});
     }
+    async function tap(sel) {
+      await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");
+      const p=await until(()=>ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return x>=0&&y>=0&&x<innerWidth&&y<innerHeight&&e.contains(document.elementFromPoint(x,y))?{x,y}:null})()"),"touch target visible: "+sel);
+      await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[p]});
+      await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }
+    async function shortlistWitness(action, name) {
+      const state=(count,ids,pressed)=>until(()=>ev("document.querySelector('#saved-count').textContent==="+JSON.stringify(String(count))+" && document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==="+JSON.stringify(String(pressed))+" && JSON.stringify([...document.querySelectorAll('.destination:not([hidden])')].map(c=>c.dataset.id))==="+JSON.stringify(JSON.stringify(ids))),"shortlist state: "+name+" count "+count+" filter "+pressed);
+      const all=["ocean","river","yacht","resort","couples"];
+      await action(".shortlist-filter");await state(0,[],true);
+      assert(await ev("document.querySelector('.shortlist-empty').textContent.includes('No saved ideas yet') && document.querySelector('.discovery-actions p').textContent.includes('empty')"));
+      await action(".shortlist-empty button");await state(0,all,false);
+      await action('[data-id="ocean"] .save');await state(1,all,false);
+      await action(".shortlist-filter");await state(1,["ocean"],true);
+      assert(await ev("document.querySelector('[data-compare]').disabled && !document.querySelector('[data-share]').disabled"));
+      assert(await ev("document.querySelector('.discovery-actions p').textContent.includes('remove')"));
+      await shot(name+"-one-saved");
+      await action(".shortlist-filter");await state(1,all,false);
+      await action('[data-id="river"] .save');await state(2,all,false);
+      await action(".shortlist-view");await state(2,["ocean","river"],true);
+      assert(await ev("!document.querySelector('[data-compare]').disabled && !document.querySelector('[data-share]').disabled"));
+      await shot(name+"-two-saved");
+      await call("Page.reload");await ready();await state(2,all,false);
+      await action(".shortlist-filter");await state(2,["ocean","river"],true);
+      await action('[data-id="ocean"] .save');await state(1,["river"],true);
+      assert(await ev("document.activeElement.matches('.shortlist-filter')"));
+      await action('[data-id="river"] .save');await state(0,[],true);
+      assert(await ev("document.activeElement.matches('.shortlist-filter') && document.querySelector('[data-compare]').disabled && document.querySelector('[data-share]').disabled"));
+      await shot(name+"-empty");
+      await action(".shortlist-empty button");await state(0,all,false);
+    }
     const quoteMetrics=()=>ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),f=document.querySelector('#trip-form').getBoundingClientRect(),b=document.querySelector('#trip-form button[type=submit]').getBoundingClientRect();return {viewport:innerHeight,paperHeight:p.height,formHeight:f.height,submitTop:b.top,submitBottom:b.bottom,moreExpanded:document.querySelector('#quote-more-summary').getAttribute('aria-expanded')}})()");
     const ready=()=>until(()=>ev("document.readyState==='complete' && document.querySelectorAll('.destination').length===5 && document.fonts.status==='loaded'"),"document and Montserrat loaded");
     const metrics=(width,height,mobile=false)=>call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
@@ -136,6 +167,10 @@ async function serve() {
     await ev("window.scrollTo({top:0,behavior:'instant'})");
     assert.equal(desktop.cards.length,5);assert(desktop.cards.every(c=>c.titleSize>c.tagSize&&c.imageHeight<=221));assert(desktop.scrollWidth<=desktop.width);assert(desktop.font.includes("Montserrat")&&desktop.loaded);
     await shot("desktop-home");
+    await shortlistWitness(pointer,"desktop-shortlist");
+    await ev("document.querySelector('.shortlist-filter').focus()");await press("Enter","Enter",13);
+    await until(()=>ev("document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==='true' && Boolean(document.querySelector('.shortlist-empty'))"),"keyboard opens shortlist");
+    await press("Enter","Enter",13);await until(()=>ev("document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==='false'"),"keyboard returns to all trips");
     await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);
     await shot("desktop-categories");
     await click('[data-filter="cruise"]');assert.equal((await dims()).cards.length,3);
@@ -243,6 +278,16 @@ async function serve() {
     await click(".hero .primary");await until(()=>ev("Boolean(document.querySelector('#planner'))"),"narrow quote opens");
     const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");
     await pointer("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"narrow draft reachable with real pointer");await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"narrow quote closes");
+    // Remove the existing saved river via its real control before fresh touch tests.
+    await metrics(390,844,true);
+    await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});
+    await tap('[data-id="river"] .save');
+    await until(()=>ev("document.querySelector('#saved-count').textContent==='0'"),"clear existing saved idea by touch");
+    await shortlistWitness(tap,"mobile-shortlist");
+    await metrics(320,720,true);
+    await shortlistWitness(tap,"narrow-shortlist");
+    assert((await dims()).scrollWidth<=320);
+    await call("Emulation.setTouchEmulationEnabled",{enabled:false});
     await ev("document.querySelector('#advisor').scrollIntoView({behavior:'instant'})");
     await until(()=>ev("[...document.images].every(i=>i.complete&&i.naturalWidth>0)"),"all optimized and illustrated images load");
     assert(await ev("document.querySelectorAll('.resource-unavailable').length===3 && !document.querySelector('.resource-card a') && document.querySelector('.resource-grid').textContent.includes('AmaWaterways') && document.querySelector('.resource-grid').textContent.includes('The Ritz-Carlton Yacht Collection')"));
