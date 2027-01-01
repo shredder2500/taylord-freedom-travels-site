@@ -14,8 +14,8 @@ Open the URL printed by Vite. For a production preview, run npm run build and np
 ## Behavior
 
 - All five trip categories appear in a responsive grid; no horizontal carousel.
-- Category filters, trip details, a browser-local shortlist, and comparison work without an account.
-- A quote preview prepares a draft for the visitor's own mail client or clipboard. It never transmits inquiries, payment data, or booking requests automatically.
+- Five deep-linkable service pages, a browser-local saved travel-style shortlist, and comparison work without an account.
+- Approved inquiry forms open directly at the owner’s external provider. The email alternative prepares a draft for the visitor’s own mail client or clipboard. It never transmits inquiries, payment data, or booking requests automatically.
 - Montserrat is self-hosted; the SIL Open Font License is included in public/assets.
 - Public preview is intentionally marked noindex. The Pages project path also works as a shareable temporary website. The custom domain is configured independently by its owner.
 
@@ -25,7 +25,7 @@ GitHub Actions builds the locked dependencies and deploys dist/ to GitHub Pages 
 
 ## Assets
 
-Owner-provided logo, portrait and three travel photographs are reused. Resort and couples currently use license-verified temporary Unsplash photographs; hero is also temporary. Responsive WebP derivatives preserve source sizes. See PHOTO-CREDITS.md for preview source attribution and PHOTO-LAUNCH-CHECKLIST.md for the six owner-supplied travel images required before production launch. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
+Owner-provided logo, portrait and all six travel photographs are integrated. Responsive WebP derivatives are built from actual source images without upscaling and contain no EXIF/XMP metadata. See PHOTO-CREDITS.md and PHOTO-LAUNCH-CHECKLIST.md. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
 
 
 ## Browser regression test

@@ -40,8 +40,8 @@ const cards = [
   { id: "ocean", category: "cruise", image: "ocean-card-480.webp", width:640,height:480, alt: "Sunset over the ocean viewed from a cruise balcony", description: "Explore several ports from one comfortable home at sea." },
   { id: "river", category: "cruise", image: "river-card-480.webp", width:640,height:537, alt: "River cruise ship moored beside a waterfront town", description: "Discover historic towns and landscapes at a gentler pace." },
   { id: "yacht", category: "cruise", image: "yacht-card-392.webp", width:392,height:490, alt: "Luxury yacht docked alongside a coastal town", description: "Sail intimate coastal itineraries on smaller ships." },
-  { id: "resort", category: "resort", image: "resort-card-480.webp", imageSet: "./assets/resort-card-480.webp 480w, ./assets/resort-card-800.webp 800w", alt: "A tropical resort swimming pool with palm trees and ocean at golden hour", description: "Relax with dining and activities at a resort that fits." },
-  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", alt: "Two empty wooden beach chairs facing the ocean at golden hour", description: "A honeymoon, anniversary or simply time for two." }
+  { id: "resort", category: "resort", image: "resort-card-480.webp", imageSet: "./assets/resort-card-480.webp 480w, ./assets/resort-card-800.webp 800w", width:800,height:640, alt: "A red drink in a stemmed glass overlooking turquoise coastal water", description: "Relax with dining and activities at a resort that fits." },
+  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", width:800,height:640, alt: "Two people relaxing on a sandy beach as the sun sets over the ocean", description: "A honeymoon, anniversary or simply time for two." }
 ];
 const photoSrcSet = (id,base="./") => photoVariants[id].map(name=>base+"assets/"+name+" "+name.match(/-(\d+)\.webp$/)[1]+"w").join(", ");
 const initialForm = {
