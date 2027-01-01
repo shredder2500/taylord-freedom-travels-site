@@ -7,6 +7,7 @@ import {
 } from "@mui/material";
 import { Hero, Advisor, Process, PlanningGuide, Resources, Closing, Footer } from "./content.jsx";
 import { trips } from "./trips.js";
+import { siteLinks, verifiedHttps } from "./site-config.js";
 import "./style.css";
 
 const theme = createTheme({
@@ -31,8 +32,8 @@ const cards = [
   { id: "ocean", category: "cruise", image: "ocean.svg", alt: "Illustration of an ocean cruise ship", tagline: "A world beyond the shore", description: "Compare ship atmosphere, ports and time at sea." },
   { id: "river", category: "cruise", image: "river.svg", alt: "Illustration of a river cruise", tagline: "Closer to every place", description: "Consider town visits, walking pace and scenic waterways." },
   { id: "yacht", category: "cruise", image: "yacht.svg", alt: "Illustration of a yacht in a sheltered harbor", tagline: "A more intimate voyage", description: "Compare facilities, sea conditions and tender access." },
-  { id: "resort", category: "resort", image: "coast.jpg", alt: "Coastal escape inspiration", tagline: "More time for each other", description: "Choose a relaxed resort and inclusions that fit." },
-  { id: "couples", category: "couples", image: "italy.jpg", alt: "Colorful coastal village and ocean, getaway inspiration", tagline: "Moments made for two", description: "Celebrate a milestone or make room for time together." }
+  { id: "resort", category: "resort", image: "coast-480.webp", imageSet: "./assets/coast-480.webp 480w, ./assets/coast-800.webp 800w", alt: "Coastal escape inspiration", tagline: "More time for each other", description: "Choose a relaxed resort and inclusions that fit." },
+  { id: "couples", category: "couples", image: "italy-480.webp", imageSet: "./assets/italy-480.webp 480w, ./assets/italy-800.webp 800w", alt: "Colorful coastal village and ocean, getaway inspiration", tagline: "Moments made for two", description: "Celebrate a milestone or make room for time together." }
 ];
 const initialForm = {
   name: "", email: "", occasion: "", style: "Open to ideas", destination: "", when: "Flexible",
@@ -78,7 +79,7 @@ function Header({ onPlan, menuRef }) {
   }, [open, menuRef]);
   return <header className="site-header" id="home">
     <a className="brand" href="#home" aria-label="Taylor’d Freedom Travels home">
-      <img className="brand-logo" src="./assets/taylord-logo.png" width="70" height="70" alt="" />
+      <img className="brand-logo" src="./assets/taylord-logo-144.webp" srcSet="./assets/taylord-logo-144.webp 144w, ./assets/taylord-logo-192.webp 192w" sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" width="70" height="70" alt="" />
       <span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span>
     </a>
     <IconButton ref={menuRef} className="menu" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-controls="main-nav" aria-expanded={open} onClick={() => setOpen(!open)}><span aria-hidden="true">☰</span></IconButton>
@@ -107,7 +108,17 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
   const [showShare, setShowShare] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy shortlist");
   const shareRef = useRef(null);
-  useEffect(() => {if (showShare) shareRef.current?.focus();}, [showShare]);
+  useEffect(() => { setCopyLabel("Copy shortlist"); }, [saved]);
+  useEffect(() => {
+    if (copyLabel === "Copy shortlist") return;
+    const timeout = setTimeout(() => setCopyLabel("Copy shortlist"), 2500);
+    return () => clearTimeout(timeout);
+  }, [copyLabel]);
+  function prepareShare() {
+    setShowShare(true);
+    setCopyLabel("Copy shortlist");
+    requestAnimationFrame(() => shareRef.current?.focus());
+  }
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(shareText(saved));
@@ -124,7 +135,7 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
     </ToggleButtonGroup>
     <div className="destinations">
       {cards.map(card => <Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter !== "all" && filter !== card.category}>
-        <div className="card-photo"><img src={"./assets/" + card.image} alt={card.alt} loading="lazy" />
+        <div className="card-photo"><img src={"./assets/" + card.image} srcSet={card.imageSet} sizes={card.imageSet ? "(max-width: 360px) 88vw, (max-width: 850px) 43vw, (max-width: 1120px) 29vw, 18vw" : undefined} alt={card.alt} loading="lazy" decoding="async" />
           <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => toggleSave(card.id)}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
         </div>
         <h3>{trips[card.id].name}</h3><p className="card-tagline">{card.tagline}</p><p>{card.description}</p>
@@ -133,7 +144,7 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
     </div>
     <div className="inspiration-tools">
       <Button type="button" className="text-link" data-compare onClick={openCompare}>Compare saved ideas (<span id="saved-count">{saved.size}</span>)</Button>
-      <Button type="button" className="text-link" data-share onClick={() => {setShowShare(true);setCopyLabel("Copy shortlist");}}>Prepare sharing text</Button>
+      <Button type="button" className="text-link" data-share onClick={prepareShare}>Prepare sharing text</Button>
       <div id="share-output" hidden={!showShare}>
         <Field label="Your shortlist" id="share-text" value={shareText(saved)} readOnly rows={4} inputRef={shareRef} />
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
@@ -163,7 +174,19 @@ function Comparison({ saved, onPlan, titleRef }) {
   const ids = Object.keys(trips).filter(id => saved.has(id));
   return <><h2 id="compare-title" tabIndex={-1} ref={titleRef}>Your saved directions.</h2>
     <div id="comparison-copy">
-      {ids.length ? ids.map(id => <React.Fragment key={id}><h3>{trips[id].name}</h3><p>{trips[id].intro}</p><Button type="button" className="text-link" onClick={() => onPlan(id)}>Request a quote for {trips[id].name}</Button></React.Fragment>) : <p>Save a few ideas with the heart buttons first, then compare them here.</p>}
+      {ids.length ? <>
+        <p>Compare how each trip might feel and what to ask about before requesting a quote.</p>
+        <div className="comparison-grid">{ids.map(id => <Card key={id} component="article" elevation={0} className="comparison-card">
+          <h3>{trips[id].name}</h3>
+          <p>{trips[id].intro}</p>
+          <dl>
+            <dt>Typical pace</dt><dd>{trips[id].sections[0][1]}</dd>
+            <dt>Choices to consider</dt><dd>{trips[id].sections[1][1]}</dd>
+            <dt>Check before booking</dt><dd>{trips[id].checks[0]}</dd>
+          </dl>
+          <Button type="button" className="text-link" aria-label={"Request a quote for " + trips[id].name} onClick={() => onPlan(id)}>Request a quote</Button>
+        </Card>)}</div>
+      </> : <p>Save a few ideas with the heart buttons first, then compare them here.</p>}
     </div>
     <p className="section-note">Your shortlist is saved in this browser only. Nothing is booked or sent.</p>
   </>;
@@ -203,6 +226,7 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
   return <>
     <p className="eyebrow">Your vacation. Your way.</p><h2 id="plan-title" tabIndex={-1} ref={titleRef}>Request your personal quote.</h2>
     <p>Tell Dalena what you’re imagining. We’ll prepare an email draft for you to review, edit and send from your own email app.</p>
+    {verifiedHttps(siteLinks.inquiryForm) && <p><Button component="a" className="secondary" href={verifiedHttps(siteLinks.inquiryForm)} target="_blank" rel="noopener noreferrer">Use the online inquiry form</Button></p>}
     <form id="trip-form" hidden={result !== null} onSubmit={submit}>
       <div className="form-row"><Field label="Name (optional)" {...formProps("name")} autoComplete="name" maxLength={120} /><Field label="Reply email (optional)" {...formProps("email")} type="email" autoComplete="email" maxLength={150} /></div>
       <Field label="Occasion (optional)" {...formProps("occasion")} placeholder="Anniversary, honeymoon, or simply a getaway" maxLength={160} />
@@ -259,7 +283,7 @@ function App() {
   }
   const close = () => {restoreFocus.current = true;setModal(null);};
   useLayoutEffect(() => {
-    if (modal) titleRef.current?.focus();
+    if (modal) {const frame = requestAnimationFrame(() => titleRef.current?.focus());return () => cancelAnimationFrame(frame);}
     else if (restoreFocus.current) {
       restoreFocus.current = false;
       requestAnimationFrame(() => {
@@ -274,9 +298,9 @@ function App() {
     <a className="skip-link" href="#main">Skip to content</a>
     <Header onPlan={openPlanner} menuRef={menuRef} />
     <main id="main">
-      <Hero onPlan={openPlanner}/><Advisor onPlan={openPlanner}/>
+      <Hero onPlan={openPlanner}/>
       <Discovery saved={saved} toggleSave={toggleSave} openDetails={(id,e)=>open({type:"detail",id},e)} openCompare={e=>open({type:"comparison"},e)} announce={announce}/>
-      <Process onPlan={openPlanner}/><PlanningGuide/><Resources/><Closing onPlan={openPlanner}/>
+      <Advisor onPlan={openPlanner}/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><Closing onPlan={openPlanner}/>
     </main>
     <Footer/>
     <Dialog open={Boolean(modal)} onClose={close} maxWidth={false} scroll="paper" disableRestoreFocus transitionDuration={0} aria-labelledby={titleId}
@@ -291,4 +315,17 @@ function App() {
     <Snackbar open={Boolean(notice)} message={notice} autoHideDuration={3200} onClose={()=>setNotice("")} anchorOrigin={{vertical:"bottom",horizontal:"center"}} className="coastal-snackbar"/>
   </>;
 }
-createRoot(document.getElementById("root")).render(<StyledEngineProvider injectFirst><ThemeProvider theme={theme}><App/></ThemeProvider></StyledEngineProvider>);
+function ContactFallback() {
+  return <main className="contact-fallback">
+    <img src="./assets/taylord-logo-144.webp" width="84" height="84" alt=""/>
+    <h1>Taylor'd Freedom Travels</h1>
+    <p>The interactive page is temporarily unavailable. You can still contact Dalena directly to discuss your trip.</p>
+    <p><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><br/><a href="tel:+16562253636">(656) 225-3636</a></p>
+  </main>;
+}
+class SiteErrorBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <ContactFallback/> : this.props.children; }
+}
+createRoot(document.getElementById("root")).render(<SiteErrorBoundary><StyledEngineProvider injectFirst><ThemeProvider theme={theme}><App/></ThemeProvider></StyledEngineProvider></SiteErrorBoundary>);

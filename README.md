@@ -17,15 +17,15 @@ Open the URL printed by Vite. For a production preview, run npm run build and np
 - Category filters, trip details, a browser-local shortlist, and comparison work without an account.
 - A quote preview prepares a draft for the visitor's own mail client or clipboard. It never transmits inquiries, payment data, or booking requests automatically.
 - Montserrat is self-hosted; the SIL Open Font License is included in public/assets.
-- Public preview is intentionally marked noindex. Do not point the live custom domain here until the owner approves production content and hosting, and any required business/legal review has been completed.
+- Public preview is intentionally marked noindex. The Pages project path also works as a shareable temporary website. The custom domain is configured independently by its owner.
 
 ## Deployment
 
-GitHub Actions builds the locked dependencies and deploys dist/ to GitHub Pages from main. This project is separate from the existing travel business domain. Changes should be tested at desktop and mobile widths before pushing.
+GitHub Actions builds the locked dependencies and deploys dist/ to GitHub Pages from main. This project is separate from the existing travel business domain. The workflow tests a clean production build at desktop and mobile widths using Chrome before deployment.
 
 ## Assets
 
-Existing Coastal Calm illustrations and owner-provided logo and portrait are reused. Illustrative Unsplash photography was retained from the original design. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
+Existing Coastal Calm illustrations and owner-provided logo and portrait are reused, with responsive WebP assets. Illustrative Unsplash photography was retained from the original design. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
 
 
 ## Browser regression test
@@ -37,3 +37,7 @@ Run Node.js 22+ and Chrome (set CHROME_PATH if needed). The test launches a sepa
     node tests/browser-smoke.cjs https://shredder2500.github.io/taylord-freedom-travels-site/
 
 Set QA_OUTPUT to an optional local screenshot directory. Browser evidence is not committed.
+
+## Future resource links
+
+Set confirmed HTTPS URLs in src/site-config.js for the inquiry form, cruise guide, and travel partner resources. Null leaves resource cards labeled Coming soon and the quote workflow uses the email draft. No placeholder link opens an unverified site.

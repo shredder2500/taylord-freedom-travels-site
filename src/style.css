@@ -118,3 +118,47 @@ form{margin-top:24px}label{display:block;font-size:.9rem;font-weight:600;margin:
 .field-control .MuiInputBase-multiline .MuiInputBase-input:not([aria-hidden="true"]){height:auto;min-height:0;padding:0}
 .field-control .MuiInputBase-input::placeholder{opacity:1;color:#69797c}
 .coastal-dialog .eyebrow{margin-bottom:20px}
+
+/* Launch polish: useful visual hierarchy, compact category grid and optimized imagery. */
+.hero-explore{margin-left:18px;vertical-align:middle}
+@media(max-width:560px){.hero-explore{display:block;width:max-content;max-width:100%;margin:12px auto 0}}
+
+.resource-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:36px}
+.resource-grid .resource-card{display:flex;flex-direction:column;gap:12px;background:var(--soft);border-radius:10px;padding:30px}
+.resource-unavailable{font-size:.83rem;color:var(--muted);font-weight:650;text-transform:uppercase;letter-spacing:.07em}
+.resource-card .secondary{align-self:start}
+@media(max-width:560px){.resource-grid{grid-template-columns:1fr}.resource-grid .resource-card{padding:24px}}
+
+/* Keep the chosen centered, arch-photo composition while bringing offerings closer. */
+@media(min-width:851px){
+  .hero{padding-top:22px;padding-bottom:38px;gap:28px}
+  .hero h1{font-size:clamp(2.8rem,5.1vw,4.8rem)}
+  .hero .lede{margin:18px auto 23px}
+  .hero-image img{height:290px}
+}
+@media(max-width:560px){
+  .hero{padding-top:16px;padding-bottom:28px;gap:20px}
+  .hero .eyebrow{margin-bottom:14px}
+  .hero .lede{margin:14px auto 18px}
+  .hero-image img{height:210px}
+  .hero .micro{margin-top:12px}
+}
+
+.comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.comparison-card.MuiCard-root{border-radius:10px;padding:18px;background:var(--soft);display:flex;flex-direction:column}
+#comparison-copy .comparison-card h3{margin:0 0 8px;font-size:1.22rem}
+.comparison-card p{margin:4px 0;font-size:.88rem}
+.comparison-card dl{margin:8px 0 14px}
+.comparison-card dt{font-weight:700;font-size:.8rem;margin-top:10px}
+.comparison-card dd{margin:2px 0 0;font-size:.88rem;line-height:1.5}
+.comparison-card .text-link{align-self:start;margin-top:auto;min-height:44px}
+@media(max-width:560px){.comparison-grid{grid-template-columns:1fr}}
+
+/* Give inline interactive items comfortable touch targets without enlarging photos. */
+@media(max-width:850px){
+  .MuiButton-root.card-open{min-height:44px;padding:8px 0}
+  .MuiIconButton-root.save{width:44px;height:44px}
+  .inspiration-tools .text-link{min-height:44px;padding:8px 0}
+  .hero-explore{min-height:44px;display:inline-flex;align-items:center}
+}
+@media(max-width:560px){.hero-explore{display:flex;justify-content:center;margin:5px auto 0}}

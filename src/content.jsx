@@ -1,5 +1,6 @@
 import React, {useId} from "react";
 import {Accordion, AccordionSummary, AccordionDetails, Button, Card} from "@mui/material";
+import { siteLinks, verifiedHttps } from "./site-config.js";
 
 function Disclosure({title, children, defaultExpanded}) {
   const id=useId();
@@ -13,13 +14,13 @@ export function Hero({onPlan} = {}) {return (
 <section className="hero" aria-labelledby="hero-title"><div className="hero-copy">
 <p className="eyebrow">Personal travel, beautifully simple.</p><h1 id="hero-title">Your vacation.<br />Taylor’d your way.</h1>
 <p className="lede">Ocean breezes, all-inclusive ease and time for just the two of you. Let’s find your kind of getaway.</p>
-<Button type="button" className="primary" onClick={onPlan}>Request a quote</Button><p className="micro">Personalized travel. Extraordinary experiences.</p>
-</div><div className="hero-image"><img src="./assets/beach.jpg" width="1800" height="1197" alt="Beautiful beach and turquoise water, travel inspiration" /><span className="image-caption">A new perspective awaits</span></div></section>
+<Button type="button" className="primary" onClick={onPlan}>Request a quote</Button><a className="hero-explore text-link" href="#discover">Explore trip styles</a><p className="micro">Personalized travel. Extraordinary experiences.</p>
+</div><div className="hero-image"><img src="./assets/beach-960.webp" srcSet="./assets/beach-640.webp 640w, ./assets/beach-960.webp 960w, ./assets/beach-1440.webp 1440w, ./assets/beach-1800.webp 1800w" sizes="(max-width: 560px) 88vw, (max-width: 850px) 86vw, 78vw" fetchPriority="high" width="1800" height="1197" alt="Beautiful beach and turquoise water, travel inspiration" /><span className="image-caption">A new perspective awaits</span></div></section>
 );}
 
 export function Advisor({onPlan} = {}) {return (
 <Card component="section" elevation={0} id="advisor" className="advisor" aria-labelledby="advisor-title">
-<div className="advisor-portrait"><img src="./assets/dalena-portrait.png" width="443" height="597" alt="Dalena Taylor, travel advisor" loading="lazy" /></div>
+<div className="advisor-portrait"><img src="./assets/dalena-portrait-443.webp" srcSet="./assets/dalena-portrait-320.webp 320w, ./assets/dalena-portrait-443.webp 443w" sizes="(max-width: 560px) 170px, 190px" width="443" height="597" alt="Dalena Taylor, travel advisor" loading="lazy" /></div>
 <div><p className="eyebrow">A personal connection</p><h2 id="advisor-title">Meet Dalena Taylor.</h2><p className="advisor-role">Travel Advisor · Taylor’d Freedom Travels LLC</p><p>Ocean and river cruises. Luxury yacht journeys. Couples’ escapes and all-inclusive vacations. Start with what you love, and let’s explore the possibilities together.</p>
 <div className="contact-links"><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><a href="tel:+16562253636">(656) 225-3636</a><a href="https://www.facebook.com/profile.php?id=61556158168992" target="_blank" rel="noopener noreferrer">Find Taylor’d Freedom Travels on Facebook</a></div>
 <Button type="button" className="primary" onClick={onPlan}>Request a quote</Button></div></Card>
@@ -44,8 +45,17 @@ export function PlanningGuide({onPlan} = {}) {return (
 </div></section>
 );}
 
+function ResourceCard({ title, description, label, url }) {
+  const href = verifiedHttps(url);
+  return <Card component="article" elevation={0} className="resource-card">
+    <h3>{title}</h3><p>{description}</p>
+    {href ? <Button component="a" className="secondary" href={href} target="_blank" rel="noopener noreferrer">{label}</Button>
+      : <p className="resource-unavailable">Coming soon</p>}
+  </Card>;
+}
+
 export function Resources({onPlan} = {}) {return (
-<section className="planning-guide resources" aria-labelledby="resources-title"><p className="eyebrow">Planning resources</p><h2 id="resources-title">Know before you go.</h2><p className="guide-intro">Check current official requirements for your citizenship and destination before booking.</p><p><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/checklist.html" target="_blank" rel="noopener noreferrer">U.S. travel-document and destination checklist</a></p><p><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/guidance/insurance.html" target="_blank" rel="noopener noreferrer">U.S. State Department travel-insurance guidance</a></p></section>
+<section className="planning-guide resources" aria-labelledby="resources-title"><p className="eyebrow">Planning resources</p><h2 id="resources-title">Know before you go.</h2><p className="guide-intro">Check current official requirements for your citizenship and destination before booking.</p><p><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/checklist.html" target="_blank" rel="noopener noreferrer">U.S. travel-document and destination checklist</a></p><p><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/guidance/insurance.html" target="_blank" rel="noopener noreferrer">U.S. State Department travel-insurance guidance</a></p><div className="resource-grid"><ResourceCard title="Cruise planning guide" description="A dedicated guide to help you choose your first (or next) cruise." label="Open cruise guide" url={siteLinks.cruiseGuide}/><ResourceCard title="Travel partner resources" description="Helpful links for exploring cruise lines and travel options." label="Explore partner resources" url={siteLinks.travelPartners}/></div></section>
 );}
 
 export function Closing({onPlan} = {}) {return (
@@ -53,7 +63,7 @@ export function Closing({onPlan} = {}) {return (
 );}
 
 export function Footer({onPlan} = {}) {return (
-<footer><div className="footer-top"><a className="brand" href="#home"><img className="brand-logo" src="./assets/taylord-logo.png" alt="" width="70" height="70" /><span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span></a><div className="footer-contact"><strong>Taylor’d Freedom Travels LLC</strong><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><a href="tel:+16562253636">(656) 225-3636</a></div><a className="text-link" href="#privacy">About your information</a></div>
+<footer><div className="footer-top"><a className="brand" href="#home"><img className="brand-logo" src="./assets/taylord-logo-144.webp" srcSet="./assets/taylord-logo-144.webp 144w, ./assets/taylord-logo-192.webp 192w" sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" alt="" width="70" height="70" /><span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span></a><div className="footer-contact"><strong>Taylor’d Freedom Travels LLC</strong><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><a href="tel:+16562253636">(656) 225-3636</a></div><a className="text-link" href="#privacy">About your information</a></div>
 <p className="disclosure">I am an independent travel agent affiliated with Atlas Coast Travel Group.<br />Fla. Seller of Travel Ref. No. ST46588 | California CST 2172267-70<br />Washington UBI No. 606214170-001-0001 | Hawaii TAR-7632-0<br />Registration as a seller of travel does not constitute approval by the State of California.</p>
-<div id="privacy" className="footer-notice"><p><strong>Website preview.</strong> This separate GitHub Pages preview does not process bookings, payments or automatic quote submissions. Your quote entries stay on this page until you explicitly open a draft in your email app or copy the text. Saved ideas are browser-local category preferences; no contact details are stored by this page. GitHub Pages hosts this static site. Use your email app to send only information you choose to share.</p><p>Illustrative photography from Unsplash; cruise illustrations are original vector artwork. Logo and portrait supplied by Taylor’d Freedom Travels.</p></div></footer>
+<div id="privacy" className="footer-notice"><p><strong>Your information.</strong> This website does not process bookings, payments or automatic quote submissions. Your quote entries stay on this page until you explicitly open a draft in your email app or copy the text. Saved ideas are browser-local category preferences; no contact details are stored by this page. We use GitHub Pages to host this site. Send only information you choose to share via your email app.</p><p>Illustrative photography from Unsplash; cruise illustrations are original vector artwork. Logo and portrait supplied by Taylor’d Freedom Travels.</p></div></footer>
 );}

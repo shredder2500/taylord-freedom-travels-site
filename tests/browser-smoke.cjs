@@ -33,8 +33,9 @@ async function serve() {
 (async()=>{
   const local=process.argv[2]?null:await serve();
   const url=process.argv[2]||local.url;
+  const chromeArgs=process.platform === "linux" && process.getuid?.() === 0 ? ["--no-sandbox"] : [];
   const profile=await fsp.mkdtemp(path.join(os.tmpdir(),"tft-chrome-"));
-  const child=spawn(chrome,["--headless=new","--remote-debugging-port=0","--user-data-dir="+profile,"--no-first-run","--no-default-browser-check","--disable-gpu","--disable-background-networking","about:blank"],{stdio:"ignore",windowsHide:true});
+  const child=spawn(chrome,[...chromeArgs,"--headless=new","--remote-debugging-port=0","--user-data-dir="+profile,"--no-first-run","--no-default-browser-check","--disable-gpu","--disable-background-networking","about:blank"],{stdio:"ignore",windowsHide:true});
   let ws;
   try {
     const port=await until(async()=> (await fsp.readFile(path.join(profile,"DevToolsActivePort"),"utf8")).split(/\r?\n/)[0], "Chrome debug port");
@@ -68,9 +69,18 @@ async function serve() {
       await fsp.writeFile(path.join(out,name+".png"),Buffer.from(r.data,"base64"));
     }
     await call("Page.enable");await call("Runtime.enable");await call("Network.enable");
+    await call("Emulation.setScriptExecutionDisabled",{value:true});await call("Page.navigate",{url});await until(()=>ev("document.querySelector('.contact-fallback a[href^=mailto]')&&document.querySelector('.contact-fallback a[href^=tel]')"),"no-JS contact fallback");
+    await call("Emulation.setScriptExecutionDisabled",{value:false});
+    await call("Network.setBlockedURLs",{urls:["*/assets/index-*.js"]});
+    await call("Page.navigate",{url});
+    await until(()=>ev("document.readyState==='complete' && Boolean(document.querySelector('.contact-fallback a[href^=mailto]'))"),"bundle-load failure contact fallback");
+    assert(await ev("!document.querySelector('.destination')"));
+    await call("Network.setBlockedURLs",{urls:[]});
     await metrics(1440,900);await call("Page.navigate",{url});await ready();
     await until(()=>ev("[...document.images].filter(i=>i.loading!=='lazy').every(i=>i.complete && i.naturalWidth>0)"),"hero and brand image loaded");
     const desktop=await dims();
+    const desktopCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");
+    assert(await ev("document.querySelector('.hero-image img').currentSrc.endsWith('.webp') && document.querySelector('.brand-logo').currentSrc.endsWith('.webp')"));
     assert(await ev("document.querySelectorAll('.MuiCard-root.destination').length===5 && document.querySelectorAll('.MuiToggleButton-root').length===4 && document.querySelectorAll('.MuiAccordionSummary-root').length>0"));
     await ev("document.querySelectorAll('.MuiAccordionSummary-root')[1].focus()");
     await press("Enter","Enter",13);
@@ -86,10 +96,17 @@ async function serve() {
     await click('[data-filter="couples"]');assert.equal((await dims()).cards[0].title,"Couples’ trips");
     await click('[data-filter="all"]');assert.equal((await dims()).cards.length,5);
     await click('[data-id="river"] .save');assert.equal(await ev("document.querySelector('#saved-count').textContent"),"1");
-    await click('[data-compare]');assert(await ev("Boolean(document.querySelector('#comparison[role=dialog]'))"));assert(await ev("document.querySelector('#comparison-copy').textContent.includes('River cruises')"));
+    await click('[data-compare]');assert(await ev("Boolean(document.querySelector('#comparison[role=dialog]'))"));assert(await ev("document.querySelector('#comparison-copy').textContent.includes('River cruises') && document.querySelector('.comparison-card dl').textContent.includes('Typical pace')"));
     await click('#comparison .close');await click('[data-share]');assert(await ev("document.querySelector('#share-text').value.includes('River cruises')"));
+    await click('#copy-share');
+    await until(()=>ev("document.querySelector('#copy-share').textContent!=='Copy shortlist'"),"copy action feedback");
+    await click('[data-id="ocean"] .save');
+    await until(()=>ev("document.querySelector('#copy-share').textContent==='Copy shortlist' && document.querySelector('#share-text').value.includes('Ocean cruises')"),"changed shortlist resets copy feedback");
+    await click('[data-share]');
+    await until(()=>ev("document.activeElement.id==='share-text'"),"repeat share action focuses textarea");
+    await click('[data-id="ocean"] .save');
     await call("Page.reload");await ready();assert.equal(await ev("document.querySelector('[data-id=river] .save').getAttribute('aria-pressed')"),"true");
-    await click('[data-detail="river"]');assert(await ev("Boolean(document.querySelector('#detail[role=dialog]'))"));
+    await click('[data-detail="river"]');await until(()=>ev("document.activeElement.id==='detail-title'"),"trip heading focus");
     await press("Escape","Escape",27);
     await until(()=>ev("!document.querySelector('[role=dialog]') && document.activeElement.matches('[data-detail=river]')"),"Escape restores focus to trip opener");
     await click('[data-detail="river"]');
@@ -122,18 +139,23 @@ async function serve() {
     assert(decodeURIComponent(draft).includes("Rhine & Moselle")&&decodeURIComponent(draft).includes("Saved ideas: River cruises"));
     assert.deepEqual(await ev("Object.keys(localStorage).sort()"),["tft-saved-categories-v1"]);
     await click('#edit-quote');assert(await ev("!document.querySelector('#trip-form').hidden"));
-    await click('#planner .close');assert(await ev("!document.querySelector('[role=dialog]')"));
+    await click('#planner .close');await until(()=>ev("!document.querySelector('[role=dialog]')"),"dialog closes");
     await metrics(390,844,true);await call("Page.reload");await ready();const mobile=await dims();
+    const mobileCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");assert(mobileCategoryY.section<844);
     assert.equal(mobile.cards.length,5);assert(mobile.scrollWidth<=mobile.width);assert(mobile.cards.every(c=>c.imageHeight<=161&&c.titleSize>c.tagSize));assert(new Set(mobile.cards.map(c=>Math.round(c.top))).size>=3);
     await ev("window.scrollTo({top:0,behavior:\"instant\"})");await sleep(150);await shot("mobile-home");
     await click(".menu");assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"true");
     await click('nav a[href="#discover"]');assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"false");
     await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);await shot("mobile-categories");
     await click('[data-detail="couples"]');await click('#detail-plan');assert.equal(await ev("document.querySelector('#trip-form').elements.style.value"),"Couples’ escape");await shot("mobile-planner");
-    const focus=await ev("document.querySelector('#planner').contains(document.activeElement)");assert(focus);await click('#planner .close');
+    await until(()=>ev("document.activeElement.id==='plan-title'"),"planner title focus");await click('#planner .close');
     await metrics(320,720,true);await sleep(150);const narrow=await dims();assert(narrow.scrollWidth<=narrow.width);assert.equal(narrow.cards.length,5);await ev("window.scrollTo({top:0,behavior:'instant'})");await sleep(150);await shot("narrow-home");await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-categories");
+    await ev("document.querySelector('#advisor').scrollIntoView({behavior:'instant'})");
+    await until(()=>ev("[...document.images].every(i=>i.complete&&i.naturalWidth>0)"),"all optimized and illustrated images load");
+    assert(await ev("document.querySelectorAll('.resource-unavailable').length===2 && !document.querySelector('.resource-card a')"));
+    assert(await ev("document.querySelector('meta[name=robots]').content.includes('noindex')"));
     assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
-    console.log(JSON.stringify({url,desktop,mobile,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
+    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,contactFallbackVerified:true,placeholderLinksSafe:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
   } finally {
     if(ws)ws.close();
     child.kill();
