@@ -23,6 +23,6 @@ The five travel category photos currently have documented Unsplash preview prove
 
 - [ ] Confirm supplied originals for all six travel roles and retain a record of supplier/photographer permission for use on this website.
 - [ ] Confirm the currently supplied Dalena portrait or replace it with a business-authorized higher-resolution original.
-- [ ] Generate responsive WebP files for the intended crop and update the source credits and alternative text to match the approved photographs.
+- [ ] Generate responsive WebP files for the intended crop and update the source credits and alternative text to match the approved photographs. Keep the responsive hero preload in index.html in sync with the hero image srcSet and sizes in src/content.jsx.
 - [ ] Validate the desktop, tablet and mobile crops with visible subjects, no hidden focal points, no unintended brand marks, and no horizontal category carousel.
 - [ ] Remove unused preview image files from the public build and update the photography credits. Do not remove noindex from the temporary Pages preview as part of image replacement.

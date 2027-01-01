@@ -126,6 +126,7 @@ async function serve() {
     assert(await ev("[...document.querySelectorAll('.save')].every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)"));
     const desktopCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");assert(desktopCategoryY.firstCard<820);
     assert(await ev("document.querySelector('.hero-image img').currentSrc.endsWith('.webp') && document.querySelector('.brand-logo').currentSrc.endsWith('.webp')"));
+    assert(await ev("(()=>{const preload=document.querySelector('link[rel=preload][as=image]'),img=document.querySelector('.hero-image img'),entries=performance.getEntriesByType('resource').filter(e=>e.name.includes('/beach-'));return preload.getAttribute('imagesrcset')===img.getAttribute('srcset')&&preload.getAttribute('imagesizes')===img.getAttribute('sizes')&&entries.length===1&&entries[0].name===img.currentSrc})()"));
     assert(await ev("document.querySelectorAll('.MuiCard-root.destination').length===5 && document.querySelectorAll('.MuiToggleButton-root').length===4 && document.querySelectorAll('.MuiAccordionSummary-root').length>0"));
     await ev("document.querySelectorAll('.MuiAccordionSummary-root')[1].focus()");
     await press("Enter","Enter",13);
@@ -253,7 +254,7 @@ async function serve() {
     assert(await ev("document.querySelector('meta[name=robots]').content.includes('noindex')"));
     assert(await ev("document.querySelector('footer .disclosure').textContent.includes('ST46588') && !document.querySelector('#privacy').textContent.includes('GitHub Pages') && !document.querySelector('#privacy').textContent.includes('Logo and portrait') && document.querySelector('#privacy').textContent.includes('personalized quote')"));
     assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
-    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,desktopQuote,mobileQuote,narrowQuote,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,visitorActionsVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
+    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,desktopQuote,mobileQuote,narrowQuote,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,visitorActionsVerified:true,heroPreloadVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
   } finally {
     if(ws)ws.close();
     child.kill();
