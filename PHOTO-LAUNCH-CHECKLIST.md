@@ -1,6 +1,6 @@
 # Photo replacement checklist for launch
 
-The GitHub Pages site is a **review preview**. The following travel photographs are temporary. Before the site becomes the production website, replace them with photographs supplied or explicitly approved for this purpose by Taylor’d Freedom Travels. Do not publish an image solely because it was used in a mockup or has a stock-photo license.
+The GitHub Pages site is a **review preview**. The following travel photographs are temporary. Before the site becomes the production website, replace them with photographs supplied by Dalena Taylor for Taylor’d Freedom Travels, with permission confirmed for website use. Do not publish an image solely because it was used in a mockup or has a stock-photo license.
 
 ## Image roles and source sizes
 
