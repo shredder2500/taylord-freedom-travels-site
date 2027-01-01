@@ -240,7 +240,7 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
           <FormControlLabel className="check-label" control={<Checkbox name="includeSaved" disabled={!saved.size} checked={fields.includeSaved} onChange={e=>setFields(prev=>({...prev, includeSaved:e.target.checked}))} />} label="Include my saved trip categories"/>
         </AccordionDetails>
       </Accordion>
-      <p className="form-privacy">Please omit payment, passport, identity or medical details. Quote details stay on this page until you send the draft.</p>
+      <p className="form-privacy">Please omit payment, passport, identity or medical details. Quote details stay here until you open or copy the email draft.</p>
       <Button type="submit" className="primary">Preview my quote request</Button>
     </form>
     <div id="trip-result" hidden={result === null}>

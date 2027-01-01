@@ -8,7 +8,7 @@ Supply original, uncropped files; keep important subjects centered and leave roo
 
 | Role | Current preview files | Recommended source | Display crop |
 | --- | --- | --- | --- |
-| Hero (coastal / signature travel photo) | beach-{640,960,1440,1800}.webp | At least 2400 × 1600, landscape | Wide arch, around 4:1 on desktop and 1.6:1 on mobile; centered subject, no embedded text |
+| Hero (coastal / signature travel photo) | beach-{640,960,1440,1800}.webp | At least 2400 × 1600, landscape | Restrained arch, approximately 669 × 425 (1.57:1) on desktop and 342 × 180 (1.90:1) on mobile; centered subject, no embedded text |
 | Ocean cruises | ocean-card-{480,800}.webp | At least 1200 × 960 | 5:4 |
 | River cruises | river-card-{480,800}.webp | At least 1200 × 960 | 5:4 |
 | Luxury yacht cruises | yacht-card-{480,800}.webp | At least 1200 × 960 | 5:4 |

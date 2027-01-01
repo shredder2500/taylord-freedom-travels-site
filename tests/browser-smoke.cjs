@@ -59,8 +59,13 @@ async function serve() {
     const press=async (key,code,vk)=>{await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk,...(key==="Enter"?{text:"\r",unmodifiedText:"\r"}:{})});await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk});};
     const click=sel=>ev("document.querySelector("+JSON.stringify(sel)+").click()");
     async function pointer(sel,scroll=true) {
-      if(scroll){await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");await sleep(100);}
-      const point=await ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+      // A clipboard fallback or dialog focus restore can scroll the screen asynchronously.
+      // Measure the real pointer target only when it is in the viewport.
+      const point=await until(async()=>{
+        if(scroll) await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");
+        await sleep(80);
+        return ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return x>=0&&y>=0&&x<innerWidth&&y<innerHeight?{x,y}:null})()");
+      },"pointer target visible: "+sel);
       assert(point.x>=0&&point.y>=0);
       await call("Input.dispatchMouseEvent",{type:"mousePressed",x:point.x,y:point.y,button:"left",clickCount:1});
       await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:point.x,y:point.y,button:"left",clickCount:1});
