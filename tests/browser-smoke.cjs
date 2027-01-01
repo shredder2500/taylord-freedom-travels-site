@@ -380,7 +380,54 @@ async function serve() {
     await until(()=>ev("document.querySelector('footer .coastal-summary').getAttribute('aria-expanded')==='true' && document.querySelectorAll('.photo-credits li').length===2"),"visible source credits");
     await metrics(1440,900);await ev("document.querySelector('.resources').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("desktop-resources");
     assert.equal(await ev("document.querySelector('meta[name=robots]').content"),expectedRobots);
-    assert(await ev("document.querySelector('footer .disclosure').textContent.includes('ST46588') && !document.querySelector('#privacy').textContent.includes('GitHub Pages') && !document.querySelector('#privacy').textContent.includes('Logo and portrait') && document.querySelector('#privacy').textContent.includes('personalized quote')"));
+    assert(await ev("document.querySelector('footer .disclosure').textContent.includes('ST46588') && !document.querySelector('#privacy').textContent.includes('GitHub Pages') && !document.querySelector('#privacy').textContent.includes('Logo and portrait') && document.querySelector('.privacy-information').textContent.includes('No inquiry is submitted by this website itself.') && document.querySelector('footer .footer-notice').textContent.includes('personalized quote')"));
+    // Real internal navigation audit: every rendered same-origin anchor on all
+    // six routes, including fragment targets after React mounts.
+    const routeURLs=[url,...Object.keys(serviceRoutes).map(id=>new URL(servicePath(id),url).href)];
+    const internalTargets=new Set();
+    const renderedRoutes=[];
+    const pageReady=()=>until(()=>ev("document.readyState==='complete' && Boolean(document.querySelector('footer')) && document.fonts.status==='loaded'"),"route ready");
+    for(const routeURL of routeURLs) {
+      await call("Page.navigate",{url:routeURL});await pageReady();
+      const found=await ev("[...document.querySelectorAll('a[href]')].filter(a=>a.origin===location.origin).map(a=>a.href)");
+      for(const href of found)internalTargets.add(href);
+      renderedRoutes.push({route:routeURL,links:found.length});
+        assert.equal(await ev("document.querySelector("+JSON.stringify("footer a[href$='#privacy']")+").href"),url+"#privacy");
+    }
+    const visibleFragment=hash=>until(()=>ev("(()=>{const e=document.getElementById("+JSON.stringify(hash.slice(1))+");if(!e)return false;const r=e.getBoundingClientRect();return document.activeElement===e && r.top>=-1 && r.top<innerHeight && r.bottom>0})()"),"visible focused fragment "+hash);
+    for(const href of internalTargets) {
+      const parsed=new URL(href);
+      assert(routeURLs.includes(parsed.origin+parsed.pathname),"unexpected internal path: "+href);
+      await call("Page.navigate",{url:href});await pageReady();
+      if(parsed.hash)await visibleFragment(parsed.hash);
+    }
+    // Footer links use native navigation, not a JS-only simulated click.
+    const privacyLink="footer a[href$='#privacy']";
+    const privacyReady=async()=>{await pageReady();await visibleFragment("#privacy");assert.equal(await ev("location.href"),url+"#privacy");assert(await ev("document.querySelector('#privacy').matches('h2') && document.querySelector('.privacy-information').textContent.includes('No inquiry is submitted by this website itself.')"));};
+    for(const routeURL of routeURLs){
+      await call("Page.navigate",{url:routeURL});await pageReady();
+      await pointer(privacyLink);await privacyReady();
+      await call("Page.reload");await privacyReady();
+      if(routeURL!==url){
+        const history=await call("Page.getNavigationHistory");await call("Page.navigateToHistoryEntry",{entryId:history.entries[history.currentIndex-1].id});await pageReady();assert.equal(await ev("location.href"),routeURL);
+      }
+    }
+    await metrics(390,844,true);await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});
+    await call("Page.navigate",{url:routeURLs[1]});await pageReady();await tap(privacyLink);await privacyReady();await shot("mobile-privacy");
+    await metrics(320,720,true);await call("Page.navigate",{url});await pageReady();await tap(privacyLink);await privacyReady();assert(await ev("document.documentElement.scrollWidth<=320"));await shot("narrow-privacy");
+    await call("Emulation.setTouchEmulationEnabled",{enabled:false});await metrics(1440,900);
+    await call("Page.navigate",{url:routeURLs[2]});await pageReady();await ev("document.querySelector("+JSON.stringify(privacyLink)+").focus()");await press("Enter","Enter",13);await privacyReady();await shot("desktop-privacy");
+    // With JS disabled, the actual document still contains meaningful privacy
+    // copy and the service fallback link reaches the corresponding home target.
+    await call("Emulation.setScriptExecutionDisabled",{value:true});
+    for(const routeURL of routeURLs){
+      await call("Page.navigate",{url:"about:blank"});await call("Page.navigate",{url:routeURL===url?url+"#privacy":routeURL});
+      await until(()=>ev("document.readyState==='complete' && Boolean(document.querySelector('.contact-fallback'))"),"static fallback ready");
+      if(routeURL!==url){await pointer(".contact-fallback a[href$='#privacy']");await until(()=>ev("location.href==="+JSON.stringify(url+"#privacy")+" && Boolean(document.querySelector('.contact-fallback #privacy'))"),"no-JS privacy navigation");}
+      assert(await ev("(()=>{const e=document.querySelector('.contact-fallback #privacy');const r=e?.getBoundingClientRect();return e?.textContent==='About your information' && r.top>=0 && r.top<innerHeight && e.parentElement.textContent.includes('No inquiry is submitted by this website itself.')})()"));
+    }
+    await call("Emulation.setScriptExecutionDisabled",{value:false});
+    console.log(JSON.stringify({internalLinkAudit:{renderedRoutes,uniqueTargets:[...internalTargets],privacyDirectReloadPointerTouchKeyboardBackAndStaticVerified:true}}));
     assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
     console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,mobileFirstTitleY,desktopQuote,mobileQuote,narrowQuote,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,serviceRoutesVerified:true,homeBackPersisted,crossTabStorageVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,visitorActionsVerified:true,heroPreloadVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
   } finally {
