@@ -48,13 +48,14 @@ const initialForm = {
   name: "", email: "", occasion: "", style: "Open to ideas", destination: "", when: "Flexible",
   travelers: "2", length: "Not sure yet", departure: "", dates: "", budget: "", priorities: "", includeSaved: false
 };
-const initialSaved = () => {
+const readSaved = () => {
   try {
     const values = JSON.parse(localStorage.getItem(storageKey) || "[]");
     if (Array.isArray(values)) return new Set(values.filter(id => Object.hasOwn(trips, id)));
   } catch {}
-  return new Set();
+  return null;
 };
+const initialSaved = () => readSaved() ?? new Set();
 const savedNames = saved => Object.keys(trips).filter(id => saved.has(id)).map(id => trips[id].name);
 const shareText = saved => "Travel styles I’m interested in with Taylor’d Freedom Travels:\n" + Object.keys(trips).filter(id=>saved.has(id)).map(id=>trips[id].name+" — "+new URL(siteRoot+servicePath(id),window.location.href).href).join("\n");
 function draftMessage(fields, saved) {
@@ -275,17 +276,28 @@ function App() {
   const [fields, setFields] = useState(initialForm);
   const [result, setResult] = useState(null);
   const [notice, setNotice] = useState("");
+  const storageWriteFailed = useRef(false);
   const menuRef = useRef(null);
   const titleRef = useRef(null);
   const opener = useRef(null);
   const restoreFocus = useRef(false);
   const announce = useCallback(message => {setNotice(message);}, []);
+  // A real service route may change the shortlist while this document is in the
+  // browser back/forward cache. Refresh from storage on restoration and changes
+  // in other tabs, and base each write on the latest persisted value.
+  useEffect(() => {
+    const syncSaved = () => {if(storageWriteFailed.current)return;const next=readSaved();if(next!==null)setSaved(next);};
+    const onStorage = event => {if(event.key===storageKey || event.key===null)syncSaved();};
+    window.addEventListener("pageshow",syncSaved);
+    window.addEventListener("storage",onStorage);
+    return () => {window.removeEventListener("pageshow",syncSaved);window.removeEventListener("storage",onStorage);};
+  },[]);
   function toggleSave(id) {
-    const next = new Set(saved);
+    const next = (storageWriteFailed.current ? null : readSaved()) ?? new Set(saved);
     if (next.has(id)) { next.delete(id);announce("Removed from your saved ideas."); }
     else { next.add(id);announce("Added to your saved ideas."); }
     setSaved(next);
-    try {localStorage.setItem(storageKey,JSON.stringify([...next]));} catch {}
+    try {localStorage.setItem(storageKey,JSON.stringify([...next]));storageWriteFailed.current=false;} catch {storageWriteFailed.current=true;}
   }
   function open(next, event) {
     if (!modal) {restoreFocus.current = false;opener.current = event?.currentTarget || document.activeElement;}
