@@ -25,7 +25,7 @@ GitHub Actions builds the locked dependencies and deploys dist/ to GitHub Pages 
 
 ## Assets
 
-Existing Coastal Calm illustrations and owner-provided logo and portrait are reused, with responsive WebP assets. Illustrative Unsplash photography was retained from the original design. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
+Owner-provided logo and portrait are reused, and the five categories use license-verified illustrative Unsplash photographs with responsive WebP assets. See PHOTO-CREDITS.md for source attribution. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
 
 
 ## Browser regression test
@@ -40,4 +40,4 @@ Set QA_OUTPUT to an optional local screenshot directory. Browser evidence is not
 
 ## Future resource links
 
-Set confirmed HTTPS URLs in src/site-config.js for the inquiry form, cruise guide, and travel partner resources. Null leaves resource cards labeled Coming soon and the quote workflow uses the email draft. No placeholder link opens an unverified site.
+Set confirmed HTTPS URLs in src/site-config.js for the inquiry form, cruise guide, and the AmaWaterways and The Ritz-Carlton Yacht Collection informational links. Null leaves resource cards labeled Link coming soon and the quote workflow uses the email draft. No placeholder link opens an unverified site.

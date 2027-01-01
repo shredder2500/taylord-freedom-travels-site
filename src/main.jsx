@@ -29,11 +29,11 @@ const theme = createTheme({
 });
 const storageKey = "tft-saved-categories-v1";
 const cards = [
-  { id: "ocean", category: "cruise", image: "ocean.svg", alt: "Illustration of an ocean cruise ship", tagline: "A world beyond the shore", description: "Compare ship atmosphere, ports and time at sea." },
-  { id: "river", category: "cruise", image: "river.svg", alt: "Illustration of a river cruise", tagline: "Closer to every place", description: "Consider town visits, walking pace and scenic waterways." },
-  { id: "yacht", category: "cruise", image: "yacht.svg", alt: "Illustration of a yacht in a sheltered harbor", tagline: "A more intimate voyage", description: "Compare facilities, sea conditions and tender access." },
-  { id: "resort", category: "resort", image: "coast-480.webp", imageSet: "./assets/coast-480.webp 480w, ./assets/coast-800.webp 800w", alt: "Coastal escape inspiration", tagline: "More time for each other", description: "Choose a relaxed resort and inclusions that fit." },
-  { id: "couples", category: "couples", image: "italy-480.webp", imageSet: "./assets/italy-480.webp 480w, ./assets/italy-800.webp 800w", alt: "Colorful coastal village and ocean, getaway inspiration", tagline: "Moments made for two", description: "Celebrate a milestone or make room for time together." }
+  { id: "ocean", category: "cruise", image: "ocean-card-480.webp", imageSet: "./assets/ocean-card-480.webp 480w, ./assets/ocean-card-800.webp 800w", alt: "Ocean cruise ship and small sailboat on calm blue sea", description: "Visit multiple destinations from one ship, with time at sea between ports." },
+  { id: "river", category: "cruise", image: "river-card-480.webp", imageSet: "./assets/river-card-480.webp 480w, ./assets/river-card-800.webp 800w", alt: "River cruise vessels on the Danube beside a historic European waterfront", description: "Discover historic towns and local culture at a gentler pace." },
+  { id: "yacht", category: "cruise", image: "yacht-card-480.webp", imageSet: "./assets/yacht-card-480.webp 480w, ./assets/yacht-card-800.webp 800w", alt: "Motor yacht cruising across deep blue ocean, viewed from above", description: "Enjoy smaller-ship voyages and intimate coastal itineraries." },
+  { id: "resort", category: "resort", image: "resort-card-480.webp", imageSet: "./assets/resort-card-480.webp 480w, ./assets/resort-card-800.webp 800w", alt: "A tropical resort swimming pool with palm trees and ocean at golden hour", description: "Relax with dining and activities at a resort that fits your style." },
+  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", alt: "Two empty wooden beach chairs facing the ocean at golden hour", description: "Plan a honeymoon, anniversary or simply a getaway for two." }
 ];
 const initialForm = {
   name: "", email: "", occasion: "", style: "Open to ideas", destination: "", when: "Flexible",
@@ -84,9 +84,9 @@ function Header({ onPlan, menuRef }) {
     </a>
     <IconButton ref={menuRef} className="menu" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-controls="main-nav" aria-expanded={open} onClick={() => setOpen(!open)}><span aria-hidden="true">☰</span></IconButton>
     <nav id="main-nav" className={open ? "open" : ""} aria-label="Main navigation">
-      <a href="#advisor" onClick={() => setOpen(false)}>Your travel advisor</a>
-      <a href="#discover" onClick={() => setOpen(false)}>Find your escape</a>
-      <a href="#planning-guide" onClick={() => setOpen(false)}>Good to know</a>
+      <a href="#discover" onClick={() => setOpen(false)}>Trips</a>
+      <a href="#advisor" onClick={() => setOpen(false)}>Meet Dalena</a>
+      <a href="#planning-guide" onClick={() => setOpen(false)}>Planning FAQs</a>
       <Button type="button" className="nav-cta" onClick={e => {setOpen(false); onPlan(e);}}>Request a quote</Button>
     </nav>
   </header>;
@@ -129,7 +129,7 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
     }
   };
   return <section id="discover" className="discovery" aria-labelledby="discovery-title">
-    <div className="section-heading"><div><p className="eyebrow">Your next possibility</p><h2 id="discovery-title">Slow mornings.<br />Extraordinary places.</h2></div><p>Explore a few starting points.<br />We’ll shape the details together.</p></div>
+    <div className="section-heading"><div><h2 id="discovery-title">Find your kind of getaway.</h2></div><p>Explore trip styles and save your favorites.</p></div>
     <ToggleButtonGroup exclusive value={filter} className="filters" aria-label="Filter inspiration" onChange={(_, next) => {if (next) setFilter(next);}}>
       {[["all","All inspiration"],["cruise","Cruises"],["resort","All-inclusives"],["couples","Couples’ trips"]].map(([value, name]) => <ToggleButton key={value} value={value} data-filter={value}>{name}</ToggleButton>)}
     </ToggleButtonGroup>
@@ -138,7 +138,7 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
         <div className="card-photo"><img src={"./assets/" + card.image} srcSet={card.imageSet} sizes={card.imageSet ? "(max-width: 360px) 88vw, (max-width: 850px) 43vw, (max-width: 1120px) 29vw, 18vw" : undefined} alt={card.alt} loading="lazy" decoding="async" />
           <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => toggleSave(card.id)}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
         </div>
-        <h3>{trips[card.id].name}</h3><p className="card-tagline">{card.tagline}</p><p>{card.description}</p>
+        <h3>{trips[card.id].name}</h3><p className="card-description">{card.description}</p>
         <Button type="button" className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name} onClick={e => openDetails(card.id, e)}>Explore</Button>
       </Card>)}
     </div>
@@ -150,7 +150,7 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
       </div>
     </div>
-    <p className="section-note">Illustrative trip inspiration, not advertised packages or availability. Saved categories stay in this browser only.</p>
+    <p className="section-note">Trip ideas are illustrative, not live offers. Favorites are saved in this browser.</p>
   </section>;
 }
 
@@ -205,11 +205,6 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
   });
   function submit(event) {
     event.preventDefault();
-    if (!fields.destination.trim()) {
-      setErrors({destination: "Please enter a destination or tell us you’re open to ideas."});
-      destinationRef.current?.focus();
-      return;
-    }
     const count = Number(fields.travelers);
     if (!Number.isSafeInteger(count) || count < 1) {
       setErrors({travelers: "Please enter a whole, valid number of travelers."});
@@ -217,7 +212,7 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
       return;
     }
     setErrors({});
-    setResult(draftMessage({...fields, travelers: String(count)}, saved));
+    setResult(draftMessage({...fields, destination: fields.destination.trim() || "Open to suggestions — help me choose", travelers: String(count)}, saved));
   }
   async function copyDraft() {
     try {await navigator.clipboard.writeText(result);setCopyLabel("Copied!");announce("Copied to clipboard.");}
@@ -231,7 +226,7 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
       <div className="form-row"><Field label="Name (optional)" {...formProps("name")} autoComplete="name" maxLength={120} /><Field label="Reply email (optional)" {...formProps("email")} type="email" autoComplete="email" maxLength={150} /></div>
       <Field label="Occasion (optional)" {...formProps("occasion")} placeholder="Anniversary, honeymoon, or simply a getaway" maxLength={160} />
       <Field label="What kind of trip?" {...formProps("style")} options={[...Object.values(trips).map(t => t.style), { value: "Open to ideas", label: "I’m open to ideas" }]} />
-      <Field label="Where are you imagining?" {...formProps("destination")} inputRef={destinationRef} placeholder="A destination, a feeling, or surprise me" maxLength={200} required error={Boolean(errors.destination)} helperText={errors.destination} />
+      <Field label="Destination (optional)" {...formProps("destination")} inputRef={destinationRef} placeholder="Not sure yet? Leave blank for ideas" maxLength={200} />
       <div className="form-row"><Field label="When?" {...formProps("when")} options={["Flexible","Next 3 months","3–6 months","6–12 months","More than a year"]}/><Field label="Travelers" {...formProps("travelers")} type="number" min={1} required inputRef={travelersRef} error={Boolean(errors.travelers)} helperText={errors.travelers}/></div>
       <div className="form-row"><Field label="Approximate trip length" {...formProps("length")} options={["Not sure yet","3–5 nights","6–8 nights","9–14 nights","15+ nights"]}/><Field label="Departure airport or port (optional)" {...formProps("departure")} placeholder="e.g. XNA or Miami" maxLength={120}/></div>
       <Field label="Specific dates or preferred month (optional)" {...formProps("dates")} placeholder="Approximate dates and flexibility" maxLength={120}/>
@@ -273,7 +268,7 @@ function App() {
     try {localStorage.setItem(storageKey,JSON.stringify([...next]));} catch {}
   }
   function open(next, event) {
-    if (!modal) opener.current = event?.currentTarget || document.activeElement;
+    if (!modal) {restoreFocus.current = false;opener.current = event?.currentTarget || document.activeElement;}
     setModal(next);
   }
   function openPlanner(event, id = null) {
@@ -284,15 +279,17 @@ function App() {
   const close = () => {restoreFocus.current = true;setModal(null);};
   useLayoutEffect(() => {
     if (modal) {const frame = requestAnimationFrame(() => titleRef.current?.focus());return () => cancelAnimationFrame(frame);}
-    else if (restoreFocus.current) {
-      restoreFocus.current = false;
-      requestAnimationFrame(() => {
-        if (opener.current instanceof HTMLElement && opener.current.isConnected && opener.current.getClientRects().length) opener.current.focus();
-        else if (menuRef.current?.getClientRects().length) menuRef.current.focus();
-        opener.current = null;
-      });
-    }
   }, [modal]);
+  function restoreOpenerFocus() {
+    if (!restoreFocus.current) return;
+    requestAnimationFrame(() => {
+      if (!restoreFocus.current) return;
+      restoreFocus.current = false;
+      if (opener.current instanceof HTMLElement && opener.current.isConnected && opener.current.getClientRects().length) opener.current.focus();
+      else if (menuRef.current?.getClientRects().length) menuRef.current.focus();
+      opener.current = null;
+    });
+  }
   const titleId = modal?.type === "detail" ? "detail-title" : modal?.type === "comparison" ? "compare-title" : "plan-title";
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
@@ -303,7 +300,7 @@ function App() {
       <Advisor onPlan={openPlanner}/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><Closing onPlan={openPlanner}/>
     </main>
     <Footer/>
-    <Dialog open={Boolean(modal)} onClose={close} maxWidth={false} scroll="paper" disableRestoreFocus transitionDuration={0} aria-labelledby={titleId}
+    <Dialog open={Boolean(modal)} onClose={close} maxWidth={false} scroll="paper" disableRestoreFocus transitionDuration={0} onTransitionExited={restoreOpenerFocus} aria-labelledby={titleId}
       slotProps={{paper:{id:modal?.type || "site-dialog",className:"coastal-dialog"},backdrop:{className:"coastal-backdrop"}}}>
       {modal && <>
         <IconButton type="button" className="close" aria-label={modal.type === "detail" ? "Close trip details" : modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton>

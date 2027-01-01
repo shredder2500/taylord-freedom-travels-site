@@ -2,7 +2,8 @@
 export const siteLinks = Object.freeze({
   inquiryForm: null,
   cruiseGuide: null,
-  travelPartners: null,
+  amaWaterways: null,
+  ritzCarltonYachtCollection: null,
 });
 
 export function verifiedHttps(value) {
