@@ -9,6 +9,7 @@ import { Hero, Advisor, Process, PlanningGuide, Resources, Closing, Footer } fro
 import { trips } from "./trips.js";
 import { siteLinks, verifiedHttps } from "./site-config.js";
 import "./style.css";
+import "./editorial.css";
 
 const theme = createTheme({
   palette: {
@@ -29,11 +30,11 @@ const theme = createTheme({
 });
 const storageKey = "tft-saved-categories-v1";
 const cards = [
-  { id: "ocean", category: "cruise", image: "ocean-card-480.webp", imageSet: "./assets/ocean-card-480.webp 480w, ./assets/ocean-card-800.webp 800w", alt: "Ocean cruise ship and small sailboat on calm blue sea", description: "Visit multiple destinations from one ship, with time at sea between ports." },
-  { id: "river", category: "cruise", image: "river-card-480.webp", imageSet: "./assets/river-card-480.webp 480w, ./assets/river-card-800.webp 800w", alt: "River cruise vessels on the Danube beside a historic European waterfront", description: "Discover historic towns and local culture at a gentler pace." },
-  { id: "yacht", category: "cruise", image: "yacht-card-480.webp", imageSet: "./assets/yacht-card-480.webp 480w, ./assets/yacht-card-800.webp 800w", alt: "Motor yacht cruising across deep blue ocean, viewed from above", description: "Enjoy smaller-ship voyages and intimate coastal itineraries." },
-  { id: "resort", category: "resort", image: "resort-card-480.webp", imageSet: "./assets/resort-card-480.webp 480w, ./assets/resort-card-800.webp 800w", alt: "A tropical resort swimming pool with palm trees and ocean at golden hour", description: "Relax with dining and activities at a resort that fits your style." },
-  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", alt: "Two empty wooden beach chairs facing the ocean at golden hour", description: "Plan a honeymoon, anniversary or simply a getaway for two." }
+  { id: "ocean", category: "cruise", image: "ocean-card-480.webp", imageSet: "./assets/ocean-card-480.webp 480w, ./assets/ocean-card-800.webp 800w", alt: "Ocean cruise ship and small sailboat on calm blue sea", description: "Explore several ports from one comfortable home at sea." },
+  { id: "river", category: "cruise", image: "river-card-480.webp", imageSet: "./assets/river-card-480.webp 480w, ./assets/river-card-800.webp 800w", alt: "River cruise vessels on the Danube beside a historic European waterfront", description: "Discover historic towns and landscapes at a gentler pace." },
+  { id: "yacht", category: "cruise", image: "yacht-card-480.webp", imageSet: "./assets/yacht-card-480.webp 480w, ./assets/yacht-card-800.webp 800w", alt: "Motor yacht cruising across deep blue ocean, viewed from above", description: "Sail intimate coastal itineraries on smaller ships." },
+  { id: "resort", category: "resort", image: "resort-card-480.webp", imageSet: "./assets/resort-card-480.webp 480w, ./assets/resort-card-800.webp 800w", alt: "A tropical resort swimming pool with palm trees and ocean at golden hour", description: "Relax with dining and activities at a resort that fits." },
+  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", alt: "Two empty wooden beach chairs facing the ocean at golden hour", description: "A honeymoon, anniversary or simply time for two." }
 ];
 const initialForm = {
   name: "", email: "", occasion: "", style: "Open to ideas", destination: "", when: "Flexible",
@@ -133,19 +134,16 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
     <ToggleButtonGroup exclusive value={filter} className="filters" aria-label="Filter inspiration" onChange={(_, next) => {if (next) setFilter(next);}}>
       {[["all","All inspiration"],["cruise","Cruises"],["resort","All-inclusives"],["couples","Couples’ trips"]].map(([value, name]) => <ToggleButton key={value} value={value} data-filter={value}>{name}</ToggleButton>)}
     </ToggleButtonGroup>
-    <div className="destinations">
+    <div className="destinations" data-filter={filter}>
       {cards.map(card => <Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter !== "all" && filter !== card.category}>
         <div className="card-photo"><img src={"./assets/" + card.image} srcSet={card.imageSet} sizes={card.imageSet ? "(max-width: 360px) 88vw, (max-width: 850px) 43vw, (max-width: 1120px) 29vw, 18vw" : undefined} alt={card.alt} loading="lazy" decoding="async" />
           <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => toggleSave(card.id)}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
         </div>
-        <h3>{trips[card.id].name}</h3><p className="card-description">{card.description}</p>
-        <Button type="button" className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name} onClick={e => openDetails(card.id, e)}>Explore</Button>
+        <div className="card-copy"><h3>{trips[card.id].name}</h3><p className="card-description">{card.description}</p>
+        <Button type="button" className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name} onClick={e => openDetails(card.id, e)}>Explore <span aria-hidden="true">→</span></Button></div>
       </Card>)}
     </div>
-    <div className="inspiration-tools">
-      <Button type="button" className="text-link" data-compare onClick={openCompare}>Compare saved ideas (<span id="saved-count">{saved.size}</span>)</Button>
-      <Button type="button" className="text-link" data-share onClick={prepareShare}>Prepare sharing text</Button>
-      <div id="share-output" hidden={!showShare}>
+    <div className="inspiration-tools"><div className="saved-summary"><strong>Saved ideas (<span id="saved-count">{saved.size}</span>)</strong><span>{saved.size ? "Keep your favorites together." : "Tap a heart to start your shortlist."}</span></div><div className="saved-actions"><Button type="button" className="text-link" data-compare onClick={openCompare}>Compare</Button><Button type="button" className="text-link" data-share onClick={prepareShare}>Share shortlist</Button></div><div id="share-output" hidden={!showShare}>
         <Field label="Your shortlist" id="share-text" value={shareText(saved)} readOnly rows={4} inputRef={shareRef} />
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
       </div>

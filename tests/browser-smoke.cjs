@@ -79,7 +79,10 @@ async function serve() {
     await metrics(1440,900);await call("Page.navigate",{url});await ready();
     await until(()=>ev("[...document.images].filter(i=>i.loading!=='lazy').every(i=>i.complete && i.naturalWidth>0)"),"hero and brand image loaded");
     const desktop=await dims();
-    const desktopCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");
+    assert(await ev("getComputedStyle(document.querySelector('.hero')).gridTemplateColumns.split(' ').length===2 && parseFloat(getComputedStyle(document.querySelector('#hero-title')).fontSize)<=60 && document.querySelector('.hero-image').getBoundingClientRect().left>document.querySelector('.hero-copy').getBoundingClientRect().right"));
+    assert(await ev("document.querySelectorAll('.process-steps li').length===3 && [...document.querySelectorAll('.process-steps li')].every(li=>li.getBoundingClientRect().height>60)"));
+    assert(await ev("[...document.querySelectorAll('.save')].every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)"));
+    const desktopCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");assert(desktopCategoryY.firstCard<820);
     assert(await ev("document.querySelector('.hero-image img').currentSrc.endsWith('.webp') && document.querySelector('.brand-logo').currentSrc.endsWith('.webp')"));
     assert(await ev("document.querySelectorAll('.MuiCard-root.destination').length===5 && document.querySelectorAll('.MuiToggleButton-root').length===4 && document.querySelectorAll('.MuiAccordionSummary-root').length>0"));
     await ev("document.querySelectorAll('.MuiAccordionSummary-root')[1].focus()");
@@ -93,6 +96,7 @@ async function serve() {
     await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);
     await shot("desktop-categories");
     await click('[data-filter="cruise"]');assert.equal((await dims()).cards.length,3);
+    await click('[data-filter="resort"]');assert.equal((await dims()).cards[0].title,"All-inclusives");
     await click('[data-filter="couples"]');assert.equal((await dims()).cards[0].title,"Couples’ trips");
     await click('[data-filter="all"]');assert.equal((await dims()).cards.length,5);
     await click('[data-id="river"] .save');assert.equal(await ev("document.querySelector('#saved-count').textContent"),"1");
@@ -142,7 +146,9 @@ async function serve() {
     await click('#edit-quote');assert(await ev("!document.querySelector('#trip-form').hidden"));
     await click('#planner .close');await until(()=>ev("!document.querySelector('[role=dialog]')"),"dialog closes");
     await metrics(390,844,true);await call("Page.reload");await ready();const mobile=await dims();
-    const mobileCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");assert(mobileCategoryY.section<844);
+    const mobileCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");assert(mobileCategoryY.section<844);assert(mobileCategoryY.firstCard<=820);
+    assert(await ev("document.querySelector('[data-id=couples]').getBoundingClientRect().width > document.querySelector('[data-id=ocean]').getBoundingClientRect().width*1.8 && document.querySelector('[data-id=couples] .card-copy').getBoundingClientRect().left>document.querySelector('[data-id=couples] .card-photo').getBoundingClientRect().left"));
+    assert(await ev("[...document.querySelectorAll('.save')].every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)"));
     assert.equal(mobile.cards.length,5);assert(mobile.scrollWidth<=mobile.width);assert(mobile.cards.every(c=>c.imageHeight<=161&&c.titleSize>c.tagSize));assert(new Set(mobile.cards.map(c=>Math.round(c.top))).size>=3);
     await ev("window.scrollTo({top:0,behavior:\"instant\"})");await sleep(150);await shot("mobile-home");
     await click(".menu");assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"true");
@@ -165,7 +171,7 @@ async function serve() {
     await metrics(1440,900);await ev("document.querySelector('.resources').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("desktop-resources");
     assert(await ev("document.querySelector('meta[name=robots]').content.includes('noindex')"));
     assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
-    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
+    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
   } finally {
     if(ws)ws.close();
     child.kill();
