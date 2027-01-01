@@ -9,15 +9,15 @@ Supply original, uncropped files; keep important subjects centered and leave roo
 | Role | Current preview files | Recommended source | Display crop |
 | --- | --- | --- | --- |
 | Hero (coastal / signature travel photo) | beach-{640,960,1440,1800}.webp | At least 2400 × 1600, landscape | Restrained arch, approximately 669 × 425 (1.57:1) on desktop and 342 × 180 (1.90:1) on mobile; centered subject, no embedded text |
-| Ocean cruises | ocean-card-{480,800}.webp | At least 1200 × 960 | 5:4 |
-| River cruises | river-card-{480,800}.webp | At least 1200 × 960 | 5:4 |
-| Luxury yacht cruises | yacht-card-{480,800}.webp | At least 1200 × 960 | 5:4 |
+| Ocean cruises | ocean-card-{480,640}.webp (supplied) | At least 1200 × 960 | 5:4 |
+| River cruises | river-card-{480,640}.webp (supplied) | At least 1200 × 960 | 5:4 |
+| Luxury yacht cruises | yacht-card-392.webp (supplied; portrait) | At least 1200 × 960 | 5:4 |
 | All-inclusive resorts | resort-card-{480,800}.webp | At least 1200 × 960 | 5:4 |
 | Couples’ trips | couples-card-{480,800}.webp | At least 1200 × 960 | 5:4 |
 | Dalena portrait (hero avatar and advisor profile) | dalena-portrait-{320,443}.webp | Existing supplied identity photo is also used on Dalena’s business card. An original uncropped head-and-shoulders file at least 800 × 1000 is preferable if available. | Circular avatar and portrait arch |
 | Brand mark and favicon | taylord-logo-{144,192}.webp, favicon-48.png | Existing business logo; not a travel photograph. Retain unless the owner supplies a replacement. | Square transparent logo |
 
-The five travel category photos currently have documented Unsplash preview provenance in PHOTO-CREDITS.md. The hero is inherited from the original prototype; its exact photo-source rights are not independently recorded, so it must be replaced for launch. No stock imagery should be represented as an exact supplier, named itinerary, property, or availability.
+The resort and couples category photos currently have documented Unsplash preview provenance in PHOTO-CREDITS.md. The hero is inherited from the original prototype; its exact photo-source rights are not independently recorded, so it must be replaced for launch. No stock imagery should be represented as an exact supplier, named itinerary, property, or availability.
 
 ## Production photo acceptance
 

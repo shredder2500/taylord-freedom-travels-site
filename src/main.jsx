@@ -3,11 +3,14 @@ import { createRoot } from "react-dom/client";
 import {
   ThemeProvider, createTheme, StyledEngineProvider,
   Button, IconButton, Card, Dialog, TextField, Checkbox,
-  FormControlLabel, ToggleButton, ToggleButtonGroup, Snackbar, Accordion, AccordionSummary, AccordionDetails
+  FormControlLabel, Snackbar, Accordion, AccordionSummary, AccordionDetails
 } from "@mui/material";
 import { Hero, Advisor, Process, PlanningGuide, Resources, Closing, Footer } from "./content.jsx";
 import { trips } from "./trips.js";
-import { QuoteAction, quoteUrl } from "./quote-action.jsx";
+import { servicePath, serviceRoutes } from "./service-routes.js";
+import { QuoteAction } from "./quote-action.jsx";
+import { inquiryFor, siteLinks, verifiedHttps } from "./site-config.js";
+import { photoVariants } from "./photo-variants.js";
 import "./style.css";
 import "./editorial.css";
 import "./visitor.css";
@@ -30,13 +33,17 @@ const theme = createTheme({
   }
 });
 const storageKey = "tft-saved-categories-v1";
+const serviceId = Object.hasOwn(serviceRoutes, document.body.dataset.service) ? document.body.dataset.service : null;
+const siteRoot = serviceId ? "../../" : "./";
+const homeLink = fragment => serviceId ? siteRoot + fragment : fragment;
 const cards = [
-  { id: "ocean", category: "cruise", image: "ocean-card-480.webp", imageSet: "./assets/ocean-card-480.webp 480w, ./assets/ocean-card-800.webp 800w", alt: "Ocean cruise ship and small sailboat on calm blue sea", description: "Explore several ports from one comfortable home at sea." },
-  { id: "river", category: "cruise", image: "river-card-480.webp", imageSet: "./assets/river-card-480.webp 480w, ./assets/river-card-800.webp 800w", alt: "River cruise vessels on the Danube beside a historic European waterfront", description: "Discover historic towns and landscapes at a gentler pace." },
-  { id: "yacht", category: "cruise", image: "yacht-card-480.webp", imageSet: "./assets/yacht-card-480.webp 480w, ./assets/yacht-card-800.webp 800w", alt: "Motor yacht cruising across deep blue ocean, viewed from above", description: "Sail intimate coastal itineraries on smaller ships." },
+  { id: "ocean", category: "cruise", image: "ocean-card-480.webp", width:640,height:480, alt: "Sunset over the ocean viewed from a cruise balcony", description: "Explore several ports from one comfortable home at sea." },
+  { id: "river", category: "cruise", image: "river-card-480.webp", width:640,height:537, alt: "River cruise ship moored beside a waterfront town", description: "Discover historic towns and landscapes at a gentler pace." },
+  { id: "yacht", category: "cruise", image: "yacht-card-392.webp", width:392,height:490, alt: "Luxury yacht docked alongside a coastal town", description: "Sail intimate coastal itineraries on smaller ships." },
   { id: "resort", category: "resort", image: "resort-card-480.webp", imageSet: "./assets/resort-card-480.webp 480w, ./assets/resort-card-800.webp 800w", alt: "A tropical resort swimming pool with palm trees and ocean at golden hour", description: "Relax with dining and activities at a resort that fits." },
   { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", alt: "Two empty wooden beach chairs facing the ocean at golden hour", description: "A honeymoon, anniversary or simply time for two." }
 ];
+const photoSrcSet = (id,base="./") => photoVariants[id].map(name=>base+"assets/"+name+" "+name.match(/-(\d+)\.webp$/)[1]+"w").join(", ");
 const initialForm = {
   name: "", email: "", occasion: "", style: "Open to ideas", destination: "", when: "Flexible",
   travelers: "2", length: "Not sure yet", departure: "", dates: "", budget: "", priorities: "", includeSaved: false
@@ -49,14 +56,14 @@ const initialSaved = () => {
   return new Set();
 };
 const savedNames = saved => Object.keys(trips).filter(id => saved.has(id)).map(id => trips[id].name);
-const shareText = saved => "My travel shortlist: " + (savedNames(saved).join(", ") || "still exploring") + ". I'm exploring ideas with Taylor’d Freedom Travels. These are inspiration, not a confirmed itinerary.";
+const shareText = saved => "Travel styles I’m interested in with Taylor’d Freedom Travels:\n" + Object.keys(trips).filter(id=>saved.has(id)).map(id=>trips[id].name+" — "+new URL(siteRoot+servicePath(id),window.location.href).href).join("\n");
 function draftMessage(fields, saved) {
   const entries = [
     ["Trip type", "style"], ["Destination", "destination"], ["When", "when"], ["Travelers", "travelers"],
     ["Trip length", "length"], ["Specific dates", "dates"], ["Departure", "departure"], ["Total trip budget", "budget"],
     ["Occasion", "occasion"], ["Priorities", "priorities"], ["Name", "name"], ["Reply email", "email"]
   ];
-  const lines = ["Hello Dalena,", "", "I'd like to discuss a personalized travel quote.", ""];
+  const lines = ["Hello Dalena,", "", "I'd like your help planning a trip.", ""];
   for (const [label, key] of entries) {
     const value = String(fields[key] ?? "").trim();
     if (value) lines.push(label + ": " + value);
@@ -65,7 +72,7 @@ function draftMessage(fields, saved) {
   lines.push("", "Thank you!");
   return lines.join("\r\n");
 }
-const mailto = message => "mailto:dalena@taylordfreedomtravels.com?subject=" + encodeURIComponent("Travel quote request") + "&body=" + encodeURIComponent(message);
+const mailto = message => "mailto:dalena@taylordfreedomtravels.com?subject=" + encodeURIComponent("Travel planning inquiry") + "&body=" + encodeURIComponent(message);
 
 function Header({ onPlan, menuRef }) {
   const [open, setOpen] = useState(false);
@@ -80,16 +87,17 @@ function Header({ onPlan, menuRef }) {
     return () => document.removeEventListener("keydown", escape);
   }, [open, menuRef]);
   return <header className="site-header" id="home">
-    <a className="brand" href="#home" aria-label="Taylor’d Freedom Travels home">
-      <img className="brand-logo" src="./assets/taylord-logo-144.webp" srcSet="./assets/taylord-logo-144.webp 144w, ./assets/taylord-logo-192.webp 192w" sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" width="70" height="70" alt="" />
+    <a className="brand" href={homeLink("#home")} aria-label="Taylor’d Freedom Travels home">
+      <img className="brand-logo" src={siteRoot+"assets/taylord-logo-144.webp"} srcSet={siteRoot+"assets/taylord-logo-144.webp 144w, "+siteRoot+"assets/taylord-logo-192.webp 192w"} sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" width="70" height="70" alt="" />
       <span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span>
     </a>
     <IconButton ref={menuRef} className="menu" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-controls="main-nav" aria-expanded={open} onClick={() => setOpen(!open)}><span aria-hidden="true">☰</span></IconButton>
     <nav id="main-nav" className={open ? "open" : ""} aria-label="Main navigation">
-      <a href="#discover" onClick={() => setOpen(false)}>Trips</a>
-      <a href="#advisor" onClick={() => setOpen(false)}>Meet Dalena</a>
-      <a href="#planning-guide" onClick={() => setOpen(false)}>Planning FAQs</a>
-      <QuoteAction className="nav-cta" onNavigate={()=>setOpen(false)} onEmail={e=>{setOpen(false);onPlan(e);}}/>
+      <a href={homeLink("#discover")} onClick={() => setOpen(false)}>Trips</a>
+      <a href={homeLink("#advisor")} onClick={() => setOpen(false)}>Meet Dalena</a>
+      <a href={homeLink("#planning-guide")} onClick={() => setOpen(false)}>Planning FAQs</a>
+      <a href={homeLink("#contact")} onClick={() => setOpen(false)}>Contact</a>
+      <QuoteAction tripId={serviceId} className="nav-cta" onNavigate={()=>setOpen(false)} onEmail={e=>{setOpen(false);onPlan(e);}}/>
     </nav>
   </header>;
 }
@@ -105,7 +113,7 @@ function Field({ label, name, value, onChange, options, id, type = "text", place
     </TextField> : <TextField {...props} />}
   </div>;
 }
-function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
+function Discovery({ saved, toggleSave, openCompare, announce }) {
   const [filter, setFilter] = useState("all");
   const savedFilterRef = useRef(null);
   const showSaved = () => { setFilter("saved"); savedFilterRef.current?.focus(); };
@@ -135,48 +143,49 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
     }
   };
   return <section id="discover" className="discovery" aria-labelledby="discovery-title">
-    <div className="section-heading"><div><h2 id="discovery-title">Find your kind of getaway.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart on any trip to save it."}</p><Button ref={savedFilterRef} type="button" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => setFilter(filter === "saved" ? "all" : "saved")}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
-    <ToggleButtonGroup exclusive value={filter} className="filters" aria-label="Filter inspiration" onChange={(_, next) => {if (next) setFilter(next);}}>
-      {[["all","All inspiration"],["cruise","Cruises"],["resort","All-inclusives"],["couples","Couples’ trips"]].map(([value, name]) => <ToggleButton key={value} value={value} data-filter={value}>{name}</ToggleButton>)}
-    </ToggleButtonGroup>
+    <div className="section-heading"><div><h2 id="discovery-title">Our travel specialties.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart to save a travel style."}</p><Button ref={savedFilterRef} type="button" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => setFilter(filter === "saved" ? "all" : "saved")}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
     <div className="destinations" id="trip-cards" data-filter={filter}>
-      {cards.map(card => <Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter === "saved" ? !saved.has(card.id) : filter !== "all" && filter !== card.category}>
-        <div className="card-photo"><img src={"./assets/" + card.image} srcSet={card.imageSet} sizes={card.imageSet ? "(max-width: 360px) 88vw, (max-width: 850px) 43vw, (max-width: 1120px) 29vw, 18vw" : undefined} alt={card.alt} loading="lazy" decoding="async" />
+      {cards.map(card => <Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter === "saved" && !saved.has(card.id)}>
+        <div className="card-photo"><img src={"./assets/" + card.image} srcSet={photoSrcSet(card.id)} sizes="(max-width: 360px) 88vw, (max-width: 850px) 43vw, (max-width: 1120px) 29vw, 18vw" alt={card.alt} loading="lazy" decoding="async" />
           <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => { if (filter === "saved") savedFilterRef.current?.focus(); toggleSave(card.id); }}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
         </div>
         <div className="card-copy"><h3>{trips[card.id].name}</h3><p className="card-description">{card.description}</p>
-        <Button type="button" className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name} onClick={e => openDetails(card.id, e)}>Explore <span aria-hidden="true">→</span></Button></div>
+        <Button component="a" href={siteRoot+servicePath(card.id)} className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name}>Explore <span aria-hidden="true">→</span></Button></div>
       </Card>)}
     </div>
-    {filter === "saved" && !saved.size && <div className="shortlist-empty"><p>No saved ideas yet. Explore trips and save the ones you like.</p><Button type="button" className="text-link" onClick={() => {setFilter("all"); savedFilterRef.current?.focus();}}>Browse all trips</Button></div>}
-    <div className="inspiration-tools"><div className="saved-summary"><strong>Your shortlist</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Save ideas to compare or share."}</span>{saved.size > 0 && filter !== "saved" && <Button type="button" className="text-link shortlist-view" onClick={showSaved}>View saved ideas</Button>}</div><div className="saved-actions"><Button type="button" className="text-link" data-compare disabled={saved.size<2} onClick={openCompare}>Compare</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share shortlist</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
+    {filter === "saved" && !saved.size && <div className="shortlist-empty"><p>No saved ideas yet. Explore travel styles and save the ones that interest you.</p><Button type="button" className="text-link" onClick={() => {setFilter("all"); savedFilterRef.current?.focus();}}>Browse all trips</Button></div>}
+    <div className="inspiration-tools" hidden={!saved.size}><div className="saved-summary"><strong>Your shortlist</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Save ideas to compare or share."}</span>{saved.size > 0 && filter !== "saved" && <Button type="button" className="text-link shortlist-view" onClick={showSaved}>View saved ideas</Button>}</div><div className="saved-actions"><Button type="button" className="text-link" data-compare hidden={saved.size<2} disabled={saved.size<2} onClick={openCompare}>Compare trip styles</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share saved ideas</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
         <Field label="Your shortlist" id="share-text" value={shareText(saved)} readOnly rows={4} inputRef={shareRef} />
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
       </div>
     </div>
-    <p className="section-note">Trip ideas are for inspiration. Dalena will confirm availability and inclusions for your trip.</p>
   </section>;
 }
 
-function Detail({ id, onPlan, titleRef }) {
-  const trip = trips[id];
-  return <>
-    <p className="eyebrow">A little inspiration</p>
-    <h2 id="detail-title" tabIndex={-1} ref={titleRef}>{trip.name}</h2>
-    <div id="detail-copy">
-      <p>{trip.intro}</p><div className="detail-quote"><QuoteAction id="detail-plan" onEmail={()=>onPlan(id)}>Request a quote for this trip</QuoteAction></div><p className="detail-example">Example concept: {trip.example}</p>
-      <div className="detail-grid">
-        {trip.sections.map(([title, copy]) => <section key={title}><h3>{title}</h3><p>{copy}</p></section>)}
-        <section><h3>Before choosing</h3><ul>{trip.checks.map(check => <li key={check}>{check}</li>)}</ul></section>
+function ServicePage({id,saved,toggleSave,onPlan}) {
+  const trip=trips[id];
+  const supplier=id==="yacht"?verifiedHttps(siteLinks.ritzCarltonYachtCollection):id==="river"?verifiedHttps(siteLinks.amaWaterways):null;
+  const card=cards.find(c=>c.id===id);
+  return <article className="service-page" aria-labelledby="service-title">
+    <nav aria-label="Breadcrumb" className="service-breadcrumb"><a href={siteRoot+"#discover"}>All travel types</a><span aria-hidden="true"> / </span><span aria-current="page">{trip.name}</span></nav>
+    <section className="service-hero">
+      <div className="service-intro"><p className="eyebrow">Personalized travel planning</p><h1 id="service-title">{trip.name}</h1><p>{trip.intro}</p>
+        <div className="service-actions"><QuoteAction tripId={id} id="detail-plan" aria-label={(inquiryFor(id)?"Request a custom quote":"Start planning")+" — discuss "+trip.name+" with Dalena"} onEmail={event=>onPlan(event,id)}/><Button type="button" className="shortlist-filter" aria-pressed={saved.has(id)} onClick={()=>toggleSave(id)}>{saved.has(id) ? "Remove saved idea" : "Save this travel type"}</Button></div>
+        <p className="service-contact">Prefer to talk? <a href="mailto:dalena@taylordfreedomtravels.com">Email Dalena</a> or <a href="tel:+16562253636">call (656) 225-3636</a>.</p>
       </div>
-    </div>
-    <p className="section-note">Your advisor will confirm itinerary options, inclusions and availability in your personalized quote.</p>
-
-  </>;
+      <div className="service-image"><img src={siteRoot+"assets/"+card.image} srcSet={photoSrcSet(id,siteRoot)} sizes="(max-width: 760px) calc(100vw - 48px), 50vw" width={card.width||800} height={card.height||640} alt={card.alt}/></div>
+    </section>
+    <section className="service-planning" aria-labelledby="service-planning-title"><h2 id="service-planning-title">Plan the details with Dalena.</h2><div className="service-planning-grid">
+      {trip.sections.map(([title,copy])=><section key={title}><h3>{title}</h3><p>{copy}</p></section>)}
+    </div><div className="service-checks"><h3>What we'll compare before you book</h3><ul>{trip.checks.map(check=><li key={check}>{check}</li>)}</ul></div></section>
+    {supplier && <section className="service-supplier"><h2>Explore the cruise line</h2><p>Read about the cruise line directly and talk with Dalena about what fits your plans.</p><Button component="a" className="secondary" href={supplier} target="_blank" rel="noopener noreferrer">{id==="yacht"?"The Ritz-Carlton Yacht Collection":"AmaWaterways"} information</Button></section>}
+    <section className="service-next" aria-labelledby="service-next-title"><h2 id="service-next-title">Let's talk about your travel plans.</h2><p>Tell Dalena your dates, priorities and budget. We'll discuss options and confirm details before you decide.</p><QuoteAction tripId={id} onEmail={event=>onPlan(event,id)}/></section>
+    <section className="other-services" aria-label="Other travel types"><h2>Other ways to travel</h2><ul>{Object.keys(serviceRoutes).filter(other=>other!==id).map(other=><li key={other}><a href={siteRoot+servicePath(other)}>{trips[other].name}</a></li>)}</ul><a href={siteRoot+"#discover"}>Back to all travel types</a></section>
+  </article>;
 }
 function Comparison({ saved, onPlan, titleRef }) {
   const ids = Object.keys(trips).filter(id => saved.has(id));
-  return <><h2 id="compare-title" tabIndex={-1} ref={titleRef}>Your saved directions.</h2>
+  return <><h2 id="compare-title" tabIndex={-1} ref={titleRef}>Compare your travel styles.</h2>
     <div id="comparison-copy">
       {ids.length >= 2 ? <>
         <p>Compare how each trip might feel and what to ask about before requesting a quote.</p>
@@ -184,11 +193,11 @@ function Comparison({ saved, onPlan, titleRef }) {
           <h3>{trips[id].name}</h3>
           <p>{trips[id].intro}</p>
           <dl>
-            <dt>Typical pace</dt><dd>{trips[id].sections[0][1]}</dd>
-            <dt>Choices to consider</dt><dd>{trips[id].sections[1][1]}</dd>
+            <dt>{trips[id].sections[0][0]}</dt><dd>{trips[id].sections[0][1]}</dd>
+            <dt>{trips[id].sections[1][0]}</dt><dd>{trips[id].sections[1][1]}</dd>
             <dt>Check before booking</dt><dd>{trips[id].checks[0]}</dd>
           </dl>
-          <QuoteAction className="text-link" aria-label={"Request a quote for " + trips[id].name} onEmail={()=>onPlan(id)}/>
+          <QuoteAction tripId={id} className="text-link" aria-label={(inquiryFor(id)?"Request a custom quote":"Start planning")+" — discuss "+trips[id].name+" with Dalena"} onEmail={()=>onPlan(id)}/>
         </Card>)}</div>
       </> : <p>Save at least two trip ideas with the heart buttons first.</p>}
     </div>
@@ -197,6 +206,7 @@ function Comparison({ saved, onPlan, titleRef }) {
 }
 
 function Planner({ fields, setFields, result, setResult, saved, titleRef, announce }) {
+  const onlineUrl=inquiryFor(Object.keys(trips).find(id=>trips[id].style===fields.style));
   const [errors, setErrors] = useState({});
   const [moreDetails, setMoreDetails] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy draft");
@@ -224,9 +234,9 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
     catch {quoteRef.current?.focus(); quoteRef.current?.select();setCopyLabel("Text selected — copy it");announce("Text selected. Use your browser’s Copy command.");}
   }
   return <>
-    <h2 id="plan-title" tabIndex={-1} ref={titleRef}>Request your personal quote.</h2>
+    <h2 id="plan-title" tabIndex={-1} ref={titleRef}>Plan your trip with Dalena.</h2>
     <p>Tell Dalena about your trip. You’ll review an email draft before sending it.</p>
-    {quoteUrl && <p><Button component="a" className="secondary" href={quoteUrl} target="_blank" rel="noopener noreferrer">Use the online inquiry form instead</Button></p>}
+    {onlineUrl && <p><Button component="a" className="secondary" href={onlineUrl} target="_blank" rel="noopener noreferrer">Use the online inquiry form instead</Button></p>}
     <form id="trip-form" hidden={result !== null} onSubmit={submit}>
       <Field label="What kind of trip?" {...formProps("style")} options={[...Object.values(trips).map(t => t.style), { value: "Open to ideas", label: "I'm open to ideas" }]} />
       <Field label="Destination (optional)" {...formProps("destination")} inputRef={destinationRef} placeholder="Leave blank for ideas" maxLength={200} />
@@ -244,13 +254,13 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
         </AccordionDetails>
       </Accordion>
       <p className="form-privacy">Please omit payment, passport, identity or medical details. Quote details stay here until you open or copy the email draft.</p>
-      <Button type="submit" className="primary">Preview my quote request</Button>
+      <Button type="submit" className="primary">Prepare email request</Button>
     </form>
     <div id="trip-result" hidden={result === null}>
       <h3 id="result-title" tabIndex={-1} ref={resultTitle}>Review your email draft</h3>
-      <p><strong>To:</strong> dalena@taylordfreedomtravels.com<br /><strong>Subject:</strong> Travel quote request</p>
+      <p><strong>To:</strong> dalena@taylordfreedomtravels.com<br /><strong>Subject:</strong> Travel planning inquiry</p>
       <Field label="Email message" id="quote-text" value={result || ""} rows={10} readOnly inputRef={quoteRef} />
-      <p>This is a draft, not a submitted request. Open your email app, review the message and choose Send yourself, or copy the draft to use elsewhere.</p>
+      <p>Open your email app, review the message and send it to Dalena when you're ready, or copy the draft.</p>
       <div className="result-actions">
         <Button component="a" className="primary" id="email-draft" href={mailto(result || "")}>Open email draft</Button>
         <Button type="button" className="secondary" id="copy-quote" onClick={copyDraft}>{copyLabel}</Button>
@@ -300,22 +310,23 @@ function App() {
       opener.current = null;
     });
   }
-  const titleId = modal?.type === "detail" ? "detail-title" : modal?.type === "comparison" ? "compare-title" : "plan-title";
+  const titleId = modal?.type === "comparison" ? "compare-title" : "plan-title";
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <Header onPlan={openPlanner} menuRef={menuRef} />
+    <Header onPlan={event=>openPlanner(event,serviceId)} menuRef={menuRef} />
     <main id="main">
+      {serviceId ? <ServicePage id={serviceId} saved={saved} toggleSave={toggleSave} onPlan={openPlanner}/> : <>
       <Hero onPlan={openPlanner}/>
-      <Discovery saved={saved} toggleSave={toggleSave} openDetails={(id,e)=>open({type:"detail",id},e)} openCompare={e=>{if(saved.size>=2)open({type:"comparison"},e)}} announce={announce}/>
+      <Discovery saved={saved} toggleSave={toggleSave} openCompare={e=>{if(saved.size>=2)open({type:"comparison"},e)}} announce={announce}/>
       <Advisor onPlan={openPlanner}/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><Closing onPlan={openPlanner}/>
+      </>}
     </main>
-    <Footer/>
+    <Footer siteRoot={siteRoot}/>
     <Dialog open={Boolean(modal)} onClose={close} maxWidth={false} scroll="paper" disableRestoreFocus transitionDuration={0} onTransitionExited={restoreOpenerFocus} aria-labelledby={titleId}
       slotProps={{paper:{id:modal?.type || "site-dialog",className:"coastal-dialog"},backdrop:{className:"coastal-backdrop"}}}>
       {modal && <>
-        <div className="dialog-close-bar"><IconButton type="button" className="close" aria-label={modal.type === "detail" ? "Close trip details" : modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton></div>
-        {modal.type === "detail" ? <Detail id={modal.id} titleRef={titleRef} onPlan={id=>openPlanner(null,id)}/>
-          : modal.type === "comparison" ? <Comparison titleRef={titleRef} saved={saved} onPlan={id=>openPlanner(null,id)}/>
+        <div className="dialog-close-bar"><IconButton type="button" className="close" aria-label={modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton></div>
+        {modal.type === "comparison" ? <Comparison titleRef={titleRef} saved={saved} onPlan={id=>openPlanner(null,id)}/>
           : <Planner titleRef={titleRef} fields={fields} setFields={setFields} result={result} setResult={setResult} saved={saved} announce={announce}/>}
       </>}
     </Dialog>
@@ -324,7 +335,7 @@ function App() {
 }
 function ContactFallback() {
   return <main className="contact-fallback">
-    <img src="./assets/taylord-logo-144.webp" width="84" height="84" alt=""/>
+    <img src={siteRoot+"assets/taylord-logo-144.webp"} width="84" height="84" alt=""/>
     <h1>Taylor'd Freedom Travels</h1>
     <p>The interactive page is temporarily unavailable. You can still contact Dalena directly to discuss your trip.</p>
     <p><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><br/><a href="tel:+16562253636">(656) 225-3636</a></p>

@@ -1,16 +1,17 @@
 import React from "react";
 import {Button} from "@mui/material";
-import {siteLinks, verifiedHttps} from "./site-config.js";
+import {inquiryFor} from "./site-config.js";
 
-export const quoteUrl = verifiedHttps(siteLinks.inquiryForm);
+export const quoteUrl = inquiryFor(null);
 
-/** Owner-verified online quote form is the primary action when configured.
- * The email-draft workflow always remains an explicit local alternative. */
-export function QuoteAction({onEmail, onNavigate, className="primary", children="Request a quote", id, ...props}) {
-  if (!quoteUrl) return <Button {...props} id={id} className={className} type="button" onClick={onEmail}>{children}</Button>;
+/** Owner-provided consultation form by travel preference, with an email alternative. */
+export function QuoteAction({tripId,onEmail,onNavigate,className="primary",children,id,...props}) {
+  const href=inquiryFor(tripId);
+  const label=children || (href ? "Request a custom quote" : "Start planning");
+  if (!href) return <Button {...props} id={id} className={className} type="button" onClick={onEmail}>{label}</Button>;
   return <>
-    <Button {...props} id={id} className={className} component="a" href={quoteUrl}
-      target="_blank" rel="noopener noreferrer" onClick={onNavigate}>{children}</Button>
+    <Button {...props} id={id} className={className} component="a" href={href}
+      target="_blank" rel="noopener noreferrer" onClick={onNavigate}>{label}</Button>
     <Button className="text-link quote-email-fallback" id={id ? id+"-email" : undefined}
       type="button" onClick={onEmail}>Email instead</Button>
   </>;
