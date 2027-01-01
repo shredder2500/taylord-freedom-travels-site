@@ -374,8 +374,7 @@ async function serve() {
     await ev("document.querySelector('.resources').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-resources");
     if(verifiedHttps(siteLinks.alaskaInquiryForm))await verifyExternalClick('[data-destination=alaska]',verifiedHttps(siteLinks.alaskaInquiryForm));
     if(verifiedHttps(siteLinks.hawaiiInquiryForm))await verifyExternalClick('[data-destination=hawaii]',verifiedHttps(siteLinks.hawaiiInquiryForm));
-    await click("footer .coastal-summary");
-    await until(()=>ev("document.querySelector('footer .coastal-summary').getAttribute('aria-expanded')==='true' && document.querySelectorAll('.photo-credits li').length===2"),"visible source credits");
+    assert(await ev("!document.querySelector('footer .photo-credits') && !document.querySelector('footer a[href*=unsplash]') && document.querySelector('footer .footer-notice').textContent.includes('Photography is for travel inspiration')"));
     await metrics(1440,900);await ev("document.querySelector('.resources').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("desktop-resources");
     assert.equal(await ev("document.querySelector('meta[name=robots]').content"),expectedRobots);
     assert(await ev("document.querySelector('footer .disclosure').textContent.includes('ST46588') && !document.querySelector('#privacy').textContent.includes('GitHub Pages') && !document.querySelector('#privacy').textContent.includes('Logo and portrait') && document.querySelector('.privacy-information').textContent.includes('No inquiry is submitted by this website itself.') && document.querySelector('footer .footer-notice').textContent.includes('personalized quote')"));
