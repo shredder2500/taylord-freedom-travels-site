@@ -128,7 +128,7 @@ async function serve() {
       assert.equal(await ev("document.querySelector('.service-supplier a')?.href||null"),supplier);
       const asset=await ev("new URL(document.querySelector('.service-image img').currentSrc).pathname.split('/').pop()");
       assert(photoVariants[id].includes(asset));
-      assert(await ev("document.title.includes("+JSON.stringify(trips[id].name)+") && Boolean(document.querySelector('a[href^=mailto]')) && Boolean(document.querySelector('a[href^=tel]'))"));
+      assert(await ev("document.title.includes("+JSON.stringify(trips[id].name)+") && Boolean(document.querySelector('footer a[href^=mailto]')) && document.querySelector('.service-contact a').getAttribute('href')==='tel:+16562253636' && document.querySelector('.service-contact').textContent.includes('Prefer a phone call?') && !document.querySelector('.service-contact a[href^=mailto]')"));
       assert(await ev("document.querySelector('.service-breadcrumb a').getBoundingClientRect().height>=44 && document.querySelector('.service-breadcrumb').getBoundingClientRect().top<innerHeight"));
       assert(await ev("(()=>{const heart=document.querySelector('.service-heading .service-save'),r=heart.getBoundingClientRect();return heart.tagName==='BUTTON' && heart.hasAttribute('aria-pressed') && Boolean(heart.getAttribute('aria-label')) && r.width>=44 && r.height>=44 && r.right<=innerWidth && !heart.closest('.service-actions') && !document.querySelector('.service-actions .shortlist-filter')})()"),"service heart is separate from primary actions, labeled and at least 44px");
       assert(await ev("![...document.querySelectorAll('.service-page')].some(e=>e.textContent.includes('Example concept'))"));
