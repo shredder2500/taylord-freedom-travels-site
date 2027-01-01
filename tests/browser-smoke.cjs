@@ -52,7 +52,7 @@ async function serve() {
       if(data.method==="Runtime.exceptionThrown")exceptions.push(data.params.exceptionDetails.text);
       if(data.method==="Network.responseReceived" && data.params.response.status>=400 && data.params.response.url.startsWith(url))badResponses.push(data.params.response.url+" "+data.params.response.status);
     });
-    const call=(method,params={})=>new Promise((resolve,reject)=>{const sid=++id;pending.set(sid,{resolve,reject});ws.send(JSON.stringify({id:sid,method,params}));});
+    const call=(method,params={},sessionId)=>new Promise((resolve,reject)=>{const sid=++id;pending.set(sid,{resolve,reject});ws.send(JSON.stringify({id:sid,method,params,...(sessionId?{sessionId}:{})}));});
     async function ev(expression){
       const r=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});
       if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
@@ -212,12 +212,36 @@ async function serve() {
     await shot("desktop-categories");
     assert.equal((await dims()).cards.length,5);
     assert(await ev("document.querySelector('[data-compare]').disabled && document.querySelector('[data-share]').disabled && document.querySelector('#share-output').hidden"));
+    await ev("window.addEventListener('pageshow',e=>window.__homeBackPersisted=e.persisted)");
     await pointer('[data-id="ocean"] .card-photo img');await serviceReady("ocean");await shot("service-ocean-desktop");
     await pointer(".service-actions .shortlist-filter");await until(()=>ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='true'"),"service save toggles");
-    await call("Page.reload");await serviceReady("ocean");
-    assert(await ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='true'"));
-    await pointer(".service-actions .shortlist-filter");await until(()=>ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='false'"),"service removal toggles");
     await backHome();
+    await until(()=>ev("document.querySelector('#saved-count').textContent==='1' && document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='true'"),"native Back restores service save on home");
+    const homeBackPersisted=await ev("window.__homeBackPersisted===true");
+    const history=await call("Page.getNavigationHistory");
+    await call("Page.navigateToHistoryEntry",{entryId:history.entries[history.currentIndex+1].id});await serviceReady("ocean");
+    await until(()=>ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='true'"),"native Forward preserves service save");
+    await pointer(".service-actions .shortlist-filter");await until(()=>ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='false'"),"service removal toggles");
+    await backHome();await until(()=>ev("document.querySelector('#saved-count').textContent==='0' && document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='false'"),"second native Back restores removal on home");
+    // A second actual Chrome tab changes localStorage through its visible heart;
+    // the original home tab receives the storage event rather than reloading.
+    const {targetId:secondTab}=await call("Target.createTarget",{url:new URL(servicePath("river"),url).href});
+    try{
+      const {sessionId:secondSession}=await call("Target.attachToTarget",{targetId:secondTab,flatten:true});
+      const secondEv=async expression=>(await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true},secondSession)).result.value;
+      await until(()=>secondEv("document.querySelector('#service-title')?.textContent==='River cruises'"),"second service tab loaded");
+      const point=await secondEv("(()=>{const e=document.querySelector('.service-actions .shortlist-filter');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+      await call("Input.dispatchMouseEvent",{type:"mousePressed",...point,button:"left",clickCount:1},secondSession);
+      await call("Input.dispatchMouseEvent",{type:"mouseReleased",...point,button:"left",clickCount:1},secondSession);
+      await until(()=>secondEv("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='true'"),"second tab saved River");
+      await until(()=>ev("document.querySelector('#saved-count').textContent==='1' && document.querySelector('[data-id=river] .save').getAttribute('aria-pressed')==='true'"),"home updates from second tab storage event");
+      await call("Target.activateTarget",{targetId:pages.find(p=>p.type==="page").id});
+      await pointer('[data-id="ocean"] .save');
+      await until(()=>ev("document.querySelector('#saved-count').textContent==='2' && JSON.parse(localStorage.getItem('tft-saved-categories-v1')).includes('river')"),"first tab write keeps latest second-tab save");
+      await pointer('[data-id="ocean"] .save');await pointer('[data-id="river"] .save');
+      await until(()=>ev("document.querySelector('#saved-count').textContent==='0'"),"remove temporary cross-tab saves");
+      await until(()=>secondEv("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='false'"),"second tab receives removal");
+    } finally {await call("Target.closeTarget",{targetId:secondTab});}
     await pointer('[data-id="river"] h3');await serviceReady("river");await backHome();
     // Every public route is a static HTML file, directly openable and refreshable.
     for(const id of Object.keys(serviceRoutes)){
@@ -355,7 +379,7 @@ async function serve() {
     assert.equal(await ev("document.querySelector('meta[name=robots]').content"),expectedRobots);
     assert(await ev("document.querySelector('footer .disclosure').textContent.includes('ST46588') && !document.querySelector('#privacy').textContent.includes('GitHub Pages') && !document.querySelector('#privacy').textContent.includes('Logo and portrait') && document.querySelector('#privacy').textContent.includes('personalized quote')"));
     assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
-    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,mobileFirstTitleY,desktopQuote,mobileQuote,narrowQuote,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,serviceRoutesVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,visitorActionsVerified:true,heroPreloadVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
+    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,mobileFirstTitleY,desktopQuote,mobileQuote,narrowQuote,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,serviceRoutesVerified:true,homeBackPersisted,crossTabStorageVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,visitorActionsVerified:true,heroPreloadVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
   } finally {
     if(ws)ws.close();
     child.kill();

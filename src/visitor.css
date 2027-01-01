@@ -83,7 +83,7 @@
 .service-next{background:var(--ink);color:white;padding:30px;border-radius:12px;margin-bottom:32px}
 .service-next p{color:white;margin:12px 0 18px}
 .service-next .primary{background:white;color:var(--accent)}
-.service-next .quote-email-fallback{color:white}
+.service-next .quote-email-fallback{color:white;margin-left:12px}
 .other-services ul{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:10px 0}
 .other-services a{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem;font-weight:600}
 @media(max-width:760px){
