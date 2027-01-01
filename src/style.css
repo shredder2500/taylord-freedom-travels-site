@@ -1,4 +1,4 @@
-@font-face{font-family:Montserrat;src:url("./assets/montserrat-latin.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
+@font-face{font-family:Montserrat;src:url("/assets/montserrat-latin.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
 :root{color-scheme:light;--bg:#fff8f3;--ink:#244c52;--accent:#215b8e;--accent-dark:#17446b;--soft:#e4f2f2;--line:#b6d1d3;--muted:#3f6468;--white:#fff}
 *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:28px}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Montserrat,Arial,sans-serif}
 button,input,select,textarea{font:inherit}button,a{-webkit-tap-highlight-color:transparent}button{color:inherit;cursor:pointer;border:0;background:none}a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
@@ -33,3 +33,88 @@ form{margin-top:24px}label{display:block;font-size:.9rem;font-weight:600;margin:
 @media(max-width:360px){.destinations{grid-template-columns:1fr}.card-photo img{max-height:175px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
+/* Material UI presentation adapters: retain Coastal Calm spacing and typography.
+   The theme supplies palette, type, interaction primitives, modal and accordion semantics. */
+.MuiButton-root,.MuiToggleButton-root,.MuiIconButton-root{font-family:inherit;text-transform:none;letter-spacing:inherit}
+.MuiButton-root:not(.primary):not(.secondary):hover,.MuiIconButton-root:hover,.MuiToggleButton-root:hover{background:none}
+.MuiButton-root.Mui-focusVisible,.MuiToggleButton-root.Mui-focusVisible,.MuiIconButton-root.Mui-focusVisible,.MuiAccordionSummary-root.Mui-focusVisible{outline:3px solid var(--accent);outline-offset:4px}
+.MuiButton-root.primary{min-width:0;line-height:inherit;padding:16px 28px;font-size:.95rem;font-weight:650;border-radius:40px;background:var(--accent);color:white}
+.MuiButton-root.primary:hover{background:var(--accent-dark)}
+.MuiButton-root.secondary{line-height:inherit;min-width:0;padding:12px 20px;border-radius:30px;border:1px solid var(--accent);color:var(--accent);font-size:.9rem;font-weight:650}
+.MuiButton-root.secondary:hover{background:var(--soft)}
+.MuiButton-root.text-link{min-width:0;line-height:inherit;padding:4px 0;border-bottom:1px solid currentColor;border-radius:0;font-size:.9rem;font-weight:650;display:inline-block;text-align:left}
+.MuiButton-root.card-open{min-width:0;line-height:inherit;padding:10px 0 3px;border-bottom:1px solid;border-radius:0;font-size:.95rem;font-weight:650}
+.MuiButton-root.nav-cta{line-height:inherit;border-bottom:1px solid;padding:6px 0;border-radius:0}
+.MuiIconButton-root.menu{display:none;padding:10px;font-size:1.5rem;border-radius:0}
+.MuiIconButton-root.save{font-size:1.45rem;line-height:1;background:white;color:var(--ink)}
+.MuiIconButton-root.save:hover{background:white}
+.MuiIconButton-root.save[aria-pressed="true"],.MuiIconButton-root.save[aria-pressed="true"]:hover{background:var(--accent);color:white}
+.filters.MuiToggleButtonGroup-root{display:flex;flex-wrap:wrap;gap:10px;border-radius:0}
+.filters .MuiToggleButtonGroup-grouped{margin:0!important;border:1px solid var(--ink)!important;border-radius:30px!important;line-height:inherit;padding:10px 18px;font-size:.88rem;font-weight:600;color:var(--ink)}
+.filters .MuiToggleButton-root.Mui-selected,.filters .MuiToggleButton-root.Mui-selected:hover{background:var(--ink);color:white}
+.MuiCard-root.advisor{overflow:hidden;background:var(--soft);border-radius:20px}
+.MuiCard-root.destination{border-radius:0;overflow:visible;display:flex;flex-direction:column;gap:10px}
+.MuiCard-root.destination[hidden]{display:none!important}
+.MuiCard-root.destination .card-open{justify-content:flex-start}
+.guide-grid .MuiCard-root{background:var(--soft);border-radius:10px}
+.coastal-accordion.MuiAccordion-root{border:0;border-bottom:1px solid var(--line);padding:20px 0;margin:0!important;color:inherit;background:transparent;box-shadow:none}
+.coastal-accordion::before{display:none}
+.coastal-accordion .MuiAccordion-heading{margin:0;font:inherit}
+.coastal-summary.MuiAccordionSummary-root{font:inherit;min-height:0;padding:0;border-radius:0;text-align:left;align-items:center}
+.coastal-summary.MuiAccordionSummary-root.Mui-expanded{min-height:0}
+.coastal-summary .MuiAccordionSummary-content,.coastal-summary .MuiAccordionSummary-content.Mui-expanded{margin:0;display:flex;align-items:center;gap:16px}
+.steps .coastal-summary{font-size:1.05rem;font-weight:600}
+.steps .coastal-summary .MuiAccordionSummary-content>span{color:var(--muted);font-size:.8rem}
+.steps .coastal-summary::after{content:"+";margin-left:auto;font-size:1.4rem;font-weight:400}
+.steps .coastal-summary.Mui-expanded::after{content:"−"}
+.coastal-details.MuiAccordionDetails-root{padding:0}
+.steps .coastal-details p{margin:18px 0 8px 38px;font-size:.95rem}
+.guide-faq .coastal-summary{font-weight:650}
+.guide-faq .coastal-summary .MuiAccordionSummary-content{gap:7px}
+.guide-faq .coastal-summary .MuiAccordionSummary-content::before{content:"▸";font-size:.9rem}
+.guide-faq .coastal-summary.Mui-expanded .MuiAccordionSummary-content::before{content:"▾"}
+.guide-faq .coastal-details p{margin-top:16px;font-size:.95rem}
+.coastal-dialog.MuiDialog-paper{color:var(--ink);background:var(--bg);border:0;border-radius:14px;padding:36px;margin:16px;max-width:700px;width:calc(100% - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 20px 100px #001a2466}
+.coastal-backdrop.MuiBackdrop-root{background:#0016169c;backdrop-filter:blur(5px)}
+.coastal-dialog h2{font-size:clamp(1.9rem,4vw,2.5rem);padding-right:34px;margin-bottom:16px}
+.coastal-dialog p{font-size:.95rem;margin:12px 0}
+.coastal-dialog .MuiIconButton-root.close{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;font-size:1.9rem;line-height:1}
+.coastal-dialog .MuiIconButton-root.close:hover{background:var(--soft)}
+.coastal-dialog .eyebrow{margin-top:0;margin-right:45px;font-size:.78rem}
+.field{margin:0 0 16px;min-width:0}
+.field label{font-size:.9rem;font-weight:600;margin:0}
+.field-control.MuiTextField-root{display:flex;margin-top:7px}
+.field-control .MuiInputBase-root{font-family:inherit;font-size:1rem;line-height:1.4;font-weight:600;color:var(--ink);background:white;border-radius:6px}
+.field-control .MuiInputBase-input:not([aria-hidden="true"]),.field-control .MuiNativeSelect-select{font-family:inherit;font-size:inherit;line-height:inherit;font-weight:inherit;color:var(--ink);padding:13px;border:0;border-radius:6px;width:100%;margin:0;min-width:0;box-sizing:border-box;background:transparent;outline-offset:0}
+.field-control .MuiNativeSelect-select{padding-right:34px}
+.field-control .MuiInputBase-input:focus-visible{outline:none}
+.field-control .MuiOutlinedInput-notchedOutline{border-color:#79989d}
+.field-control .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline{border-color:var(--accent);border-width:2px}
+.field-control .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline{border-color:#b3261e}
+.field-control .MuiInputBase-multiline{padding:12px 13px}
+.field-control .MuiInputBase-multiline .MuiInputBase-input:not([aria-hidden="true"]){padding:0;resize:vertical}
+.field-control textarea[aria-hidden="true"]{padding:0;border:0;margin:0;height:0}
+.field-control .MuiFormHelperText-root{font:600 .78rem/1.5 Montserrat,Arial,sans-serif;margin:6px 0 0}
+.check-label.MuiFormControlLabel-root{margin:0 0 16px;display:flex;align-items:center;gap:10px}
+.check-label .MuiCheckbox-root{width:20px;height:20px;padding:0}
+.check-label .MuiCheckbox-root input{margin:0;padding:0;border:0}
+.check-label .MuiFormControlLabel-label{font:600 .9rem/1.65 Montserrat,Arial,sans-serif}
+.coastal-snackbar .MuiSnackbarContent-root{background:var(--ink);color:white;font:inherit;font-size:.9rem;border-radius:8px;padding:0 12px}
+@media(max-width:850px){.MuiIconButton-root.menu{display:inline-flex;width:44px;height:44px}}
+@media(max-width:560px){
+  .filters.MuiToggleButtonGroup-root{gap:8px}
+  .filters .MuiToggleButtonGroup-grouped{font-size:.84rem;padding:9px 13px}
+  .coastal-dialog.MuiDialog-paper{padding:24px 20px;width:calc(100% - 24px);max-height:calc(100dvh - 24px);margin:12px}
+  .MuiIconButton-root.save{width:40px;height:40px;right:7px;top:7px}
+  .MuiCard-root.advisor{border-radius:20px}
+}
+
+
+/* The original form had 48px controls and a block-flow dialog. MUI implements
+   its input height using content-box; restore the intended Coastal Calm sizing. */
+.coastal-dialog.MuiDialog-paper{display:block}
+.field-control .MuiInputBase-input:not([aria-hidden="true"]){height:auto;min-height:48px;padding:12px 13px}
+.field-control .MuiNativeSelect-select:not([aria-hidden="true"]){height:auto;min-height:48px;padding:12px 34px 12px 13px}
+.field-control .MuiInputBase-multiline .MuiInputBase-input:not([aria-hidden="true"]){height:auto;min-height:0;padding:0}
+.field-control .MuiInputBase-input::placeholder{opacity:1;color:#69797c}
+.coastal-dialog .eyebrow{margin-bottom:20px}

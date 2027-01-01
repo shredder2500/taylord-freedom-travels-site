@@ -1,26 +1,27 @@
 # Taylor’d Freedom Travels LLC
 
-Static, responsive travel-advisor website based on the selected Coastal Calm design. It runs without a build step or server-side dependencies.
+Static, responsive travel-advisor website based on the selected Coastal Calm design. It uses React, Material UI, and Vite to build a static site with no backend.
 
 ## Local preview
 
-Serve this directory with a static HTTP server, for example:
+Install Node.js 24 and run:
 
-    python -m http.server 8080
+    npm ci
+    npm run dev
 
-Open http://localhost:8080. The site uses relative paths so it also works beneath a GitHub Pages project URL.
+Open the URL printed by Vite. For a production preview, run npm run build and npm run preview. The site uses relative paths so it also works beneath a GitHub Pages project URL.
 
 ## Behavior
 
 - All five trip categories appear in a responsive grid; no horizontal carousel.
 - Category filters, trip details, a browser-local shortlist, and comparison work without an account.
 - A quote preview prepares a draft for the visitor's own mail client or clipboard. It never transmits inquiries, payment data, or booking requests automatically.
-- Montserrat is self-hosted; the SIL Open Font License is included in assets.
+- Montserrat is self-hosted; the SIL Open Font License is included in public/assets.
 - Public preview is intentionally marked noindex. Do not point the live custom domain here until the owner approves production content and hosting, and any required business/legal review has been completed.
 
 ## Deployment
 
-GitHub Pages serves this canonical public website source from the main branch at its project URL. This project is separate from the existing travel business domain. Changes should be tested at desktop and mobile widths before pushing.
+GitHub Actions builds the locked dependencies and deploys dist/ to GitHub Pages from main. This project is separate from the existing travel business domain. Changes should be tested at desktop and mobile widths before pushing.
 
 ## Assets
 
@@ -31,6 +32,7 @@ Existing Coastal Calm illustrations and owner-provided logo and portrait are reu
 
 Run Node.js 22+ and Chrome (set CHROME_PATH if needed). The test launches a separate temporary headless Chrome profile and checks real desktop/mobile layout, fonts, all five categories, filters, saved ideas, comparison, quote draft and errors. No email is sent.
 
+    npm run build
     node tests/browser-smoke.cjs
     node tests/browser-smoke.cjs https://shredder2500.github.io/taylord-freedom-travels-site/
 

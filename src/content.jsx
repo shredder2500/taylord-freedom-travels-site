@@ -1,0 +1,59 @@
+import React, {useId} from "react";
+import {Accordion, AccordionSummary, AccordionDetails, Button, Card} from "@mui/material";
+
+function Disclosure({title, children, defaultExpanded}) {
+  const id=useId();
+  return <Accordion defaultExpanded={defaultExpanded} disableGutters square elevation={0} className="coastal-accordion">
+    <AccordionSummary id={id+"-summary"} aria-controls={id+"-content"} className="coastal-summary">{title}</AccordionSummary>
+    <AccordionDetails className="coastal-details">{children}</AccordionDetails>
+  </Accordion>;
+}
+
+export function Hero({onPlan} = {}) {return (
+<section className="hero" aria-labelledby="hero-title"><div className="hero-copy">
+<p className="eyebrow">Personal travel, beautifully simple.</p><h1 id="hero-title">Your vacation.<br />Taylor’d your way.</h1>
+<p className="lede">Ocean breezes, all-inclusive ease and time for just the two of you. Let’s find your kind of getaway.</p>
+<Button type="button" className="primary" onClick={onPlan}>Request a quote</Button><p className="micro">Personalized travel. Extraordinary experiences.</p>
+</div><div className="hero-image"><img src="./assets/beach.jpg" width="1800" height="1197" alt="Beautiful beach and turquoise water, travel inspiration" /><span className="image-caption">A new perspective awaits</span></div></section>
+);}
+
+export function Advisor({onPlan} = {}) {return (
+<Card component="section" elevation={0} id="advisor" className="advisor" aria-labelledby="advisor-title">
+<div className="advisor-portrait"><img src="./assets/dalena-portrait.png" width="443" height="597" alt="Dalena Taylor, travel advisor" loading="lazy" /></div>
+<div><p className="eyebrow">A personal connection</p><h2 id="advisor-title">Meet Dalena Taylor.</h2><p className="advisor-role">Travel Advisor · Taylor’d Freedom Travels LLC</p><p>Ocean and river cruises. Luxury yacht journeys. Couples’ escapes and all-inclusive vacations. Start with what you love, and let’s explore the possibilities together.</p>
+<div className="contact-links"><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><a href="tel:+16562253636">(656) 225-3636</a><a href="https://www.facebook.com/profile.php?id=61556158168992" target="_blank" rel="noopener noreferrer">Find Taylor’d Freedom Travels on Facebook</a></div>
+<Button type="button" className="primary" onClick={onPlan}>Request a quote</Button></div></Card>
+);}
+
+export function Process({onPlan} = {}) {return (
+<section className="process" id="process" aria-labelledby="process-title"><div><p className="eyebrow">From daydream to departure</p><h2 id="process-title">A journey that<br />starts with you.</h2><Button type="button" className="text-link" onClick={onPlan}>Tell us what you’re imagining</Button></div><div className="steps">
+<Disclosure defaultExpanded={true} title={<> <span>01</span> Tell us your dream </>}> <p>Share your travel dates, party size, starting airport or port, budget and priorities. “I’m not sure yet” is a useful starting point too.</p> </Disclosure>
+<Disclosure defaultExpanded={false} title={<> <span>02</span> Shape the possibilities </>}> <p>Compare options by itinerary, room or cabin, inclusions and total trip cost. Discuss tradeoffs and refine what matters most to you.</p> </Disclosure>
+<Disclosure defaultExpanded={false} title={<> <span>03</span> Make it your own </>}> <p>Before booking, review availability, payment dates, cancellation terms and final inclusions with Dalena.</p> </Disclosure></div></section>
+);}
+
+export function PlanningGuide({onPlan} = {}) {return (
+<section className="planning-guide" id="planning-guide" aria-labelledby="guide-title"><p className="eyebrow">A little clarity before you go</p><h2 id="guide-title">Good questions.<br />Better-fitting travel.</h2><p className="guide-intro">You do not need a finished itinerary to start. A few priorities help turn a daydream into a useful quote conversation.</p>
+<div className="guide-grid"><Card component="article" elevation={0}><h3>Bring your starting points</h3><ul><li>Approximate dates, trip length and flexibility.</li><li>Number of travelers, departure airport or cruise port, and preferred region.</li><li>A total budget and whether it needs to cover flights, transfers and extras.</li><li>Your priorities: quiet time, dining, sightseeing, celebrations or activities.</li></ul></Card><Card component="article" elevation={0}><h3>Compare the whole trip</h3><ul><li>Room or cabin category, fare conditions and exactly what is included.</li><li>Transport to the ship or resort, hotel nights and baggage costs.</li><li>Excursions, dining, drinks, gratuities and other optional extras.</li><li>Payment dates, cancellation rules and travel-protection options.</li></ul></Card></div>
+<div className="guide-faq">
+<Disclosure defaultExpanded={false} title={<> I’m not sure whether to cruise or stay at a resort. </>}> <p>A cruise can suit travelers who want several places with one onboard home base. A resort can suit travelers who want more uninterrupted time in one place. Consider how much touring, sea time and flexibility you enjoy.</p> </Disclosure>
+<Disclosure defaultExpanded={false} title={<> What happens after I request a quote? </>}> <p>This site prepares an email draft for you to review and send to Dalena. You can then discuss your priorities and compare options. Before booking, confirm the itinerary, inclusions, total price, payment deadlines and supplier terms. This site cannot hold availability or make reservations.</p> </Disclosure>
+<Disclosure defaultExpanded={false} title={<> Does a quote include flights and everything else? </>}> <p>Ask for a clear list of inclusions and exclusions: taxes and fees, flights, transfers, dining, drinks, gratuities and excursions may vary by supplier.</p> </Disclosure>
+<Disclosure defaultExpanded={false} title={<> What about planning fees, changes and cancellations? </>}> <p>Ask Dalena whether a planning fee applies and what service is included before proceeding. Deposit schedules, changes, refunds and cancellation charges depend on the confirmed booking and supplier terms.</p> </Disclosure>
+<Disclosure defaultExpanded={false} title={<> Can I discuss mobility, dietary or other requirements? </>}> <p>Ask Dalena how best to discuss your requirements privately. Accessibility and dining arrangements vary by supplier. Do not include medical, payment or identity-document details in the quote form.</p> </Disclosure>
+</div></section>
+);}
+
+export function Resources({onPlan} = {}) {return (
+<section className="planning-guide resources" aria-labelledby="resources-title"><p className="eyebrow">Planning resources</p><h2 id="resources-title">Know before you go.</h2><p className="guide-intro">Check current official requirements for your citizenship and destination before booking.</p><p><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/checklist.html" target="_blank" rel="noopener noreferrer">U.S. travel-document and destination checklist</a></p><p><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/guidance/insurance.html" target="_blank" rel="noopener noreferrer">U.S. State Department travel-insurance guidance</a></p></section>
+);}
+
+export function Closing({onPlan} = {}) {return (
+<section className="closing"><p className="eyebrow">The best part is still ahead</p><h2>Let’s go somewhere<br />that feels like you.</h2><Button type="button" className="primary" onClick={onPlan}>Request a quote</Button></section>
+);}
+
+export function Footer({onPlan} = {}) {return (
+<footer><div className="footer-top"><a className="brand" href="#home"><img className="brand-logo" src="./assets/taylord-logo.png" alt="" width="70" height="70" /><span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span></a><div className="footer-contact"><strong>Taylor’d Freedom Travels LLC</strong><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><a href="tel:+16562253636">(656) 225-3636</a></div><a className="text-link" href="#privacy">About your information</a></div>
+<p className="disclosure">I am an independent travel agent affiliated with Atlas Coast Travel Group.<br />Fla. Seller of Travel Ref. No. ST46588 | California CST 2172267-70<br />Washington UBI No. 606214170-001-0001 | Hawaii TAR-7632-0<br />Registration as a seller of travel does not constitute approval by the State of California.</p>
+<div id="privacy" className="footer-notice"><p><strong>Website preview.</strong> This separate GitHub Pages preview does not process bookings, payments or automatic quote submissions. Your quote entries stay on this page until you explicitly open a draft in your email app or copy the text. Saved ideas are browser-local category preferences; no contact details are stored by this page. GitHub Pages hosts this static site. Use your email app to send only information you choose to share.</p><p>Illustrative photography from Unsplash; cruise illustrations are original vector artwork. Logo and portrait supplied by Taylor’d Freedom Travels.</p></div></footer>
+);}
