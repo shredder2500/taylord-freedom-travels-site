@@ -6,8 +6,11 @@
 .destination .MuiButton-root.card-open.Mui-focusVisible::after,.destination .MuiButton-root.card-open:focus-visible::after{outline:3px solid var(--accent);outline-offset:4px}
 .destination .MuiIconButton-root.save{z-index:2}
 .saved-actions .MuiButton-root.text-link.Mui-disabled{color:#78898a;opacity:.75;cursor:default}
+.quote-action-group{display:inline-flex;flex-wrap:wrap;align-items:center;gap:12px 16px;max-width:100%;min-width:0;vertical-align:middle}
+.quote-action-group > .MuiButton-root{min-height:44px;max-width:100%}
+.closing .quote-action-group{justify-content:center}
 .quote-email-fallback.MuiButton-root.text-link{min-height:44px;display:inline-flex;align-items:center}
-.closing .quote-email-fallback.MuiButton-root.text-link{color:white;margin-left:12px}
+.closing .quote-email-fallback.MuiButton-root.text-link{color:white}
 .detail-quote{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 15px}
 .detail-quote .MuiButton-root.primary{min-height:48px}
 .dialog-close-bar{position:sticky;top:0;height:0;display:flex;justify-content:flex-end;z-index:10;pointer-events:none}
@@ -89,7 +92,7 @@
 .service-next{background:var(--ink);color:white;padding:30px;border-radius:12px;margin-bottom:32px}
 .service-next p{color:white;margin:12px 0 18px}
 .service-next .primary{background:white;color:var(--accent)}
-.service-next .quote-email-fallback{color:white;margin-left:12px}
+.service-next .quote-email-fallback{color:white}
 .other-services ul{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:10px 0}
 .other-services a{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem;font-weight:600}
 @media(max-width:760px){

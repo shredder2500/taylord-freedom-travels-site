@@ -417,6 +417,38 @@ async function serve() {
     await metrics(320,720,true);await call("Page.navigate",{url});await pageReady();await tap(privacyLink);await privacyReady();assert(await ev("document.documentElement.scrollWidth<=320"));await shot("narrow-privacy");
     await call("Emulation.setTouchEmulationEnabled",{enabled:false});await metrics(1440,900);
     await call("Page.navigate",{url:routeURLs[2]});await pageReady();await ev("document.querySelector("+JSON.stringify(privacyLink)+").focus()");await press("Enter","Enter",13);await privacyReady();await shot("desktop-privacy");
+    // Shared quote action spacing must hold for every actual placement, including
+    // a wrapping fallback row, mobile menu and the comparison dialog.
+    const quoteSpacing=[];
+    const measurePairs=async(scope,expectedCount)=>{
+      const pairs=await ev("Array.from(document.querySelectorAll("+JSON.stringify(scope+" .quote-email-fallback")+")).filter(b=>b.getClientRects().length).map(b=>{const p=b.previousElementSibling,a=p.getBoundingClientRect(),r=b.getBoundingClientRect(),dx=Math.max(0,r.left-a.right,a.left-r.right),dy=Math.max(0,r.top-a.bottom,a.top-r.bottom);return {parent:b.parentElement.parentElement.className,gap:Math.hypot(dx,dy),primaryHeight:a.height,emailHeight:r.height,primaryWidth:a.width,emailWidth:r.width,inViewportWidth:a.left>=-1&&r.left>=-1&&a.right<=innerWidth+1&&r.right<=innerWidth+1,grouped:b.parentElement.classList.contains('quote-action-group')}})");
+      assert.equal(pairs.length,expectedCount,"all expected visible quote action pairs");
+      assert(pairs.every(p=>p.grouped&&p.gap>=12&&p.primaryHeight>=44&&p.emailHeight>=44&&p.primaryWidth>=44&&p.emailWidth>=44&&p.inViewportWidth),JSON.stringify(pairs));
+      return pairs;
+    };
+    for(const width of [1440,390,320]){
+      await metrics(width,width===1440?900:width===390?844:720,width!==1440);
+      for(const routeURL of routeURLs){
+        await call("Page.navigate",{url:routeURL});await pageReady();
+        if(width!==1440)await pointer(".menu");
+        const tripId=Object.keys(serviceRoutes).find(id=>new URL(servicePath(id),url).href===routeURL);
+        const count=inquiryFor(tripId)?(tripId?3:4):0;
+        quoteSpacing.push({width,route:routeURL,pairs:await measurePairs("body",count)});
+        if(width!==1440)await pointer(".menu");
+        if(routeURL===url){
+          await ev("document.querySelector('.advisor .quote-action-group').scrollIntoView({block:'center',behavior:'instant'})");await shot("quote-spacing-advisor-"+width);
+          // Clear the isolated browser's test shortlist and save two actual styles.
+          await ev("localStorage.clear()");await call("Page.reload");await ready();
+          await pointer('[data-id="ocean"] .save');await pointer('[data-id="river"] .save');await click("[data-compare]");
+          await until(()=>ev("document.querySelectorAll('#comparison .comparison-card').length===2"),"comparison for quote spacing");
+          quoteSpacing.push({width,route:"comparison",pairs:await measurePairs("#comparison",[inquiryFor("ocean"),inquiryFor("river")].filter(Boolean).length)});
+          await pointer("#comparison .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"close comparison");
+          await ev("localStorage.clear()");
+        }
+      }
+    }
+    await metrics(1440,900);
+    console.log(JSON.stringify({quoteSpacing}));
     // With JS disabled, the actual document still contains meaningful privacy
     // copy and the service fallback link reaches the corresponding home target.
     await call("Emulation.setScriptExecutionDisabled",{value:true});

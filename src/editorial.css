@@ -180,11 +180,11 @@ footer .footer-notice{font-size:.79rem;line-height:1.7}
   .advisor .eyebrow{font-size:.66rem;margin:0}
   .advisor h2{font-size:1.45rem;line-height:1.17}
   .advisor-role{font-size:.78rem;margin:0;line-height:1.4}
-  .advisor .advisor-intro,.advisor .contact-links,.advisor .primary{grid-column:1/-1}
+  .advisor .advisor-intro,.advisor .contact-links,.advisor .quote-action-group{grid-column:1/-1}
   .advisor .advisor-intro{font-size:.86rem;line-height:1.55;margin-top:7px}
   .advisor .contact-links{margin:4px 0;gap:0 14px;font-size:.8rem;align-items:flex-start}
   .advisor .contact-links a{min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
-  .advisor .primary{justify-self:start}
+  .advisor .quote-action-group{justify-self:start}
   .process{margin-bottom:32px;padding-bottom:25px}
   .process-heading{align-items:start;display:block}
   .process-heading .MuiButton-root.text-link{min-height:44px}
