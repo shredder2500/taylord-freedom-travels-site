@@ -8,11 +8,11 @@ export const quoteUrl = inquiryFor(null);
 export function QuoteAction({tripId,onEmail,onNavigate,className="primary",children,id,...props}) {
   const href=inquiryFor(tripId);
   const label=children || (href ? "Request a custom quote" : "Start planning");
-  if (!href) return <Button {...props} id={id} className={className} type="button" onClick={onEmail}>{label}</Button>;
-  return <>
+  if (!href) return <span className="quote-action-group"><Button {...props} id={id} className={className} type="button" onClick={onEmail}>{label}</Button></span>;
+  return <span className="quote-action-group">
     <Button {...props} id={id} className={className} component="a" href={href}
       target="_blank" rel="noopener noreferrer" onClick={onNavigate}>{label}</Button>
     <Button className="text-link quote-email-fallback" id={id ? id+"-email" : undefined}
       type="button" onClick={onEmail}>Email instead</Button>
-  </>;
+  </span>;
 }
