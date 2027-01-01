@@ -39,8 +39,14 @@ try{
   writeFileSync(resolve(out,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+launchPages.map(page=>"<url><loc>"+esc(canonical+page.path)+"</loc></url>").join("")+'</urlset>\n');
   if(new URL(canonical).pathname==="/")writeFileSync(resolve(out,"robots.txt"),"User-agent: *\nAllow: /\nSitemap: "+canonical+"sitemap.xml\n");
   if(!verify(false))throw Error("Production artifact failed verification.");
+  // Prove configured links work and omitted optional resources really are absent
+  // in the candidate's rendered UI before declaring this artifact ready.
+  const smoke=spawnSync(process.execPath,[resolve(root,"tests/browser-smoke.cjs")],{
+    cwd:root,stdio:"inherit",env:{...process.env,TEST_DIST:out,TEST_BASE_PATH:new URL(canonical).pathname,CRM_TEST_URL:"",LAUNCH_INPUTS_ONLY:"0"}
+  });
+  if(smoke.status!==0)throw Error("Production browser verification failed; refusing indexable artifact.");
 } catch(error){
   for(const {file,html} of previews)writeFileSync(file,html); // failed candidate stays non-indexable
   throw error;
 }
-console.log("Prepared separate six-page dist-production directory. Nothing deployed. Preview dist/ is unchanged.");
+console.log("Prepared separate six-page dist-production directory after static and browser verification. Nothing deployed. Preview dist/ is unchanged.");

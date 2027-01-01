@@ -39,7 +39,13 @@ for(const name of Object.keys(old).filter(name=>!activeFiles.has(name))){
   require(!existsSync(resolve(root,"public/assets",name)),name+": obsolete preview file remains in source.");
   if(!inputsOnly)require(!existsSync(resolve(dist,"assets",name)),name+": obsolete preview file remains in built output.");
 }
-for(const key of Object.keys(siteLinks)) {
+const requiredLinks=["inquiryForm","cruiseInquiryForm","resortInquiryForm","alaskaInquiryForm","hawaiiInquiryForm","ritzCarltonYachtCollection"];
+const optionalLinks=new Set(["cruiseGuide","amaWaterways"]);
+for(const key of new Set([...requiredLinks,...optionalLinks,...Object.keys(siteLinks)])) {
+  if(optionalLinks.has(key) && siteLinks[key]===null){
+    require(receipt.links?.[key]==null,key+": optional resource is hidden; remove stale or mismatched approval receipt.");
+    continue;
+  }
   const url=verifiedHttps(siteLinks[key]);
   require(url && receipt.links?.[key]?.url===url && receipt.links[key]?.ownerVerified===true && receipt.links[key]?.readOnlyChecked===true,key+": missing or unverified exact HTTPS destination and read-only functional check.");
 }

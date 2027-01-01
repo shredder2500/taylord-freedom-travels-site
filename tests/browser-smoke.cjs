@@ -126,10 +126,12 @@ async function serve() {
       }
       const supplier=id==="yacht"?verifiedHttps(siteLinks.ritzCarltonYachtCollection):id==="river"?verifiedHttps(siteLinks.amaWaterways):null;
       assert.equal(await ev("document.querySelector('.service-supplier a')?.href||null"),supplier);
+      if(supplier===null)assert(await ev("!document.querySelector('.service-supplier') && !/link coming soon/i.test(document.body.innerText)"),"unconfigured supplier section must be completely absent");
       const asset=await ev("new URL(document.querySelector('.service-image img').currentSrc).pathname.split('/').pop()");
       assert(photoVariants[id].includes(asset));
-      assert(await ev("document.title.includes("+JSON.stringify(trips[id].name)+") && Boolean(document.querySelector('a[href^=mailto]')) && Boolean(document.querySelector('a[href^=tel]'))"));
+      assert(await ev("document.title.includes("+JSON.stringify(trips[id].name)+") && Boolean(document.querySelector('footer a[href^=mailto]')) && document.querySelector('.service-contact a').getAttribute('href')==='tel:+16562253636' && document.querySelector('.service-contact').textContent.includes('Prefer a phone call?') && !document.querySelector('.service-contact a[href^=mailto]')"));
       assert(await ev("document.querySelector('.service-breadcrumb a').getBoundingClientRect().height>=44 && document.querySelector('.service-breadcrumb').getBoundingClientRect().top<innerHeight"));
+      assert(await ev("(()=>{const heart=document.querySelector('.service-heading .service-save'),r=heart.getBoundingClientRect();return heart.tagName==='BUTTON' && heart.hasAttribute('aria-pressed') && Boolean(heart.getAttribute('aria-label')) && r.width>=44 && r.height>=44 && r.right<=innerWidth && !heart.closest('.service-actions') && !document.querySelector('.service-actions .shortlist-filter')})()"),"service heart is separate from primary actions, labeled and at least 44px");
       assert(await ev("![...document.querySelectorAll('.service-page')].some(e=>e.textContent.includes('Example concept'))"));
     };
     const backHome=async()=>{
@@ -214,14 +216,14 @@ async function serve() {
     assert(await ev("document.querySelector('[data-compare]').disabled && document.querySelector('[data-share]').disabled && document.querySelector('#share-output').hidden"));
     await ev("window.addEventListener('pageshow',e=>window.__homeBackPersisted=e.persisted)");
     await pointer('[data-id="ocean"] .card-photo img');await serviceReady("ocean");await shot("service-ocean-desktop");
-    await pointer(".service-actions .shortlist-filter");await until(()=>ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='true'"),"service save toggles");
+    await pointer(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-heading .service-save').getAttribute('aria-pressed')==='true'"),"service save toggles");await shot("service-ocean-saved-desktop");
     await backHome();
     await until(()=>ev("document.querySelector('#saved-count').textContent==='1' && document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='true'"),"native Back restores service save on home");
     const homeBackPersisted=await ev("window.__homeBackPersisted===true");
     const history=await call("Page.getNavigationHistory");
     await call("Page.navigateToHistoryEntry",{entryId:history.entries[history.currentIndex+1].id});await serviceReady("ocean");
-    await until(()=>ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='true'"),"native Forward preserves service save");
-    await pointer(".service-actions .shortlist-filter");await until(()=>ev("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='false'"),"service removal toggles");
+    await until(()=>ev("document.querySelector('.service-heading .service-save').getAttribute('aria-pressed')==='true'"),"native Forward preserves service save");
+    await pointer(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-heading .service-save').getAttribute('aria-pressed')==='false'"),"service removal toggles");
     await backHome();await until(()=>ev("document.querySelector('#saved-count').textContent==='0' && document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='false'"),"second native Back restores removal on home");
     // A second actual Chrome tab changes localStorage through its visible heart;
     // the original home tab receives the storage event rather than reloading.
@@ -230,17 +232,17 @@ async function serve() {
       const {sessionId:secondSession}=await call("Target.attachToTarget",{targetId:secondTab,flatten:true});
       const secondEv=async expression=>(await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true},secondSession)).result.value;
       await until(()=>secondEv("document.querySelector('#service-title')?.textContent==='River cruises'"),"second service tab loaded");
-      const point=await secondEv("(()=>{const e=document.querySelector('.service-actions .shortlist-filter');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+      const point=await secondEv("(()=>{const e=document.querySelector('.service-heading .service-save');e.scrollIntoView({block:'center',behavior:'instant'});const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
       await call("Input.dispatchMouseEvent",{type:"mousePressed",...point,button:"left",clickCount:1},secondSession);
       await call("Input.dispatchMouseEvent",{type:"mouseReleased",...point,button:"left",clickCount:1},secondSession);
-      await until(()=>secondEv("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='true'"),"second tab saved River");
+      await until(()=>secondEv("document.querySelector('.service-heading .service-save').getAttribute('aria-pressed')==='true'"),"second tab saved River");
       await until(()=>ev("document.querySelector('#saved-count').textContent==='1' && document.querySelector('[data-id=river] .save').getAttribute('aria-pressed')==='true'"),"home updates from second tab storage event");
       await call("Target.activateTarget",{targetId:pages.find(p=>p.type==="page").id});
       await pointer('[data-id="ocean"] .save');
       await until(()=>ev("document.querySelector('#saved-count').textContent==='2' && JSON.parse(localStorage.getItem('tft-saved-categories-v1')).includes('river')"),"first tab write keeps latest second-tab save");
       await pointer('[data-id="ocean"] .save');await pointer('[data-id="river"] .save');
       await until(()=>ev("document.querySelector('#saved-count').textContent==='0'"),"remove temporary cross-tab saves");
-      await until(()=>secondEv("document.querySelector('.service-actions .shortlist-filter').getAttribute('aria-pressed')==='false'"),"second tab receives removal");
+      await until(()=>secondEv("document.querySelector('.service-heading .service-save').getAttribute('aria-pressed')==='false'"),"second tab receives removal");
     } finally {await call("Target.closeTarget",{targetId:secondTab});}
     await pointer('[data-id="river"] h3');await serviceReady("river");await backHome();
     // Every public route is a static HTML file, directly openable and refreshable.
@@ -343,7 +345,7 @@ async function serve() {
     assert(decodeURIComponent(await ev("document.querySelector('#email-draft').getAttribute('href')")).includes("Open to suggestions"));
     await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"mobile quote closes");
     await metrics(320,720,true);await sleep(150);const narrow=await dims();assert(narrow.scrollWidth<=narrow.width);assert.equal(narrow.cards.length,5);await ev("window.scrollTo({top:0,behavior:'instant'})");await sleep(150);await shot("narrow-home");await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-categories");
-    await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});await tap('[data-id="ocean"] .card-photo img','[data-detail="ocean"]');await serviceReady("ocean");await shot("service-ocean-narrow");await tap(".service-breadcrumb a");await ready();await call("Emulation.setTouchEmulationEnabled",{enabled:false});
+    await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});await tap('[data-id="ocean"] .card-photo img','[data-detail="ocean"]');await serviceReady("ocean");await shot("service-ocean-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='true'"),"narrow service heart saves");await shot("service-ocean-saved-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='false'"),"narrow service heart removes");await tap(".service-breadcrumb a");await ready();await call("Emulation.setTouchEmulationEnabled",{enabled:false});
     await click(heroEmail);await until(()=>ev("Boolean(document.querySelector('#planner'))"),"narrow quote opens");
     const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");
     await pointer("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"narrow draft reachable with real pointer");await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"narrow quote closes");
@@ -364,7 +366,8 @@ async function serve() {
     await until(()=>ev("[...document.images].every(i=>i.complete&&i.naturalWidth>0)"),"all optimized and illustrated images load");
     const resourceLinks=Object.fromEntries(["cruiseGuide"].flatMap(k=>verifiedHttps(siteLinks[k])?[[k,verifiedHttps(siteLinks[k])]]:[]));
     assert.deepEqual(await ev("Object.fromEntries([...document.querySelectorAll('.resource-card')].map(c=>[c.dataset.resource,c.querySelector('a').href]))"),resourceLinks);
-    assert(await ev("!document.querySelector('.resource-unavailable') && document.querySelectorAll('.resources > .resource-links a').length===2"));
+    assert(await ev("!document.querySelector('.resource-unavailable') && !/link coming soon/i.test(document.body.innerText) && document.querySelectorAll('.resources > .resource-links a').length===2"));
+    if(siteLinks.cruiseGuide===null)assert(await ev("!document.querySelector('.resource-grid') && !document.querySelector('[data-resource=cruiseGuide]')"),"unconfigured cruise guide section must be completely absent");
     const actualPhotoFiles=await ev("Object.fromEntries([...document.querySelectorAll('.destination .card-photo img')].map(i=>[i.closest('.destination').dataset.id,new URL(i.currentSrc).pathname.split('/').pop()]))");
     for(const [id,file] of Object.entries(actualPhotoFiles))assert(photoVariants[id].includes(file));
     assert(await ev("[...document.querySelectorAll('.card-photo img')].every(i=>i.alt.length>12)"));
