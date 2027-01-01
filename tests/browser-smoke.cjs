@@ -224,7 +224,12 @@ async function serve() {
     const mobileQuote=await quoteMetrics();assert(mobileQuote.formHeight<760);assert(mobileQuote.submitBottom<=844);assert.equal(mobileQuote.moreExpanded,"false");
     await shot("mobile-planner");
     await click("#quote-more-summary");await until(()=>ev("Boolean(document.querySelector('#quote-budget'))"),"mobile extra details expand");
-    await ev("document.querySelector('#planner').scrollTop=document.querySelector('#planner').scrollHeight");await sleep(200);
+    await until(()=>ev("(()=>{const p=document.querySelector('#planner');return p.scrollHeight-p.clientHeight>100&&document.querySelector('#quote-more-summary').getAttribute('aria-expanded')==='true'})()"),"optional details finish expanding to scrollable height");
+    await until(async()=>{
+      await ev("document.querySelector('#planner').scrollTop=document.querySelector('#planner').scrollHeight");
+      await sleep(100);
+      return ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),c=document.querySelector('#planner .close').getBoundingClientRect();return c.top>=p.top&&c.bottom<=p.bottom&&c.height>=44&&document.querySelector('#planner').scrollTop>50})()");
+    },"scrolled dialog close remains inside paper");
     assert(await ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),c=document.querySelector('#planner .close').getBoundingClientRect();return c.top>=p.top&&c.bottom<=p.bottom&&c.height>=44&&document.querySelector('#planner').scrollTop>50})()"));
     await shot("mobile-planner-sticky-close");
     await pointer("#planner .close",false);await until(()=>ev("!document.querySelector('[role=dialog]')"),"scrolled close is clickable");
