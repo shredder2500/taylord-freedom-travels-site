@@ -71,8 +71,7 @@ async function serve() {
       await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:point.x,y:point.y,button:"left",clickCount:1});
     }
     async function tap(sel) {
-      await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");
-      const p=await until(()=>ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return x>=0&&y>=0&&x<innerWidth&&y<innerHeight&&e.contains(document.elementFromPoint(x,y))?{x,y}:null})()"),"touch target visible: "+sel);
+      const p=await until(()=>ev("(async()=>{const e=document.querySelector("+JSON.stringify(sel)+");if(!e)return null;e.scrollIntoView({block:'center',behavior:'instant'});const frame=()=>new Promise(r=>requestAnimationFrame(r));const point=()=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);return x>=0&&y>=0&&x<innerWidth&&y<innerHeight&&e.contains(hit)?{x,y,hit}:null};await frame();const a=point();await frame();const b=point();return a&&b&&a.x===b.x&&a.y===b.y&&a.hit===b.hit?{x:b.x,y:b.y}:null})()"),"stable touch target visible: "+sel);
       await call("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[p]});
       await call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
     }
@@ -278,9 +277,12 @@ async function serve() {
     await click(".hero .primary");await until(()=>ev("Boolean(document.querySelector('#planner'))"),"narrow quote opens");
     const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");
     await pointer("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"narrow draft reachable with real pointer");await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"narrow quote closes");
-    // Remove the existing saved river via its real control before fresh touch tests.
+    // Wait for the closing transition and restored opener before changing viewport.
+    await until(()=>ev("document.activeElement.matches('.hero .primary')"),"narrow quote focus restored to opener");
     await metrics(390,844,true);
     await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});
+    await until(()=>ev("(async()=>{const frame=()=>new Promise(r=>requestAnimationFrame(r));const state=()=>[innerWidth,innerHeight,visualViewport.width,visualViewport.height,scrollX,scrollY].join(',');await frame();const a=state();await frame();return innerWidth===390&&innerHeight===844&&a===state()})()"),"mobile viewport settled before clearing saved idea");
+    // Remove the existing saved river via one real touch before fresh touch tests.
     await tap('[data-id="river"] .save');
     await until(()=>ev("document.querySelector('#saved-count').textContent==='0'"),"clear existing saved idea by touch");
     await shortlistWitness(tap,"mobile-shortlist");
