@@ -170,8 +170,8 @@ function ServicePage({id,saved,toggleSave,onPlan}) {
   return <article className="service-page" aria-labelledby="service-title">
     <nav aria-label="Breadcrumb" className="service-breadcrumb"><a href={siteRoot+"#discover"}>All travel types</a><span aria-hidden="true"> / </span><span aria-current="page">{trip.name}</span></nav>
     <section className="service-hero">
-      <div className="service-intro"><p className="eyebrow">Personalized travel planning</p><h1 id="service-title">{trip.name}</h1><p>{trip.intro}</p>
-        <div className="service-actions"><QuoteAction tripId={id} id="detail-plan" aria-label={(inquiryFor(id)?"Request a custom quote":"Start planning")+" — discuss "+trip.name+" with Dalena"} onEmail={event=>onPlan(event,id)}/><Button type="button" className="shortlist-filter" aria-pressed={saved.has(id)} onClick={()=>toggleSave(id)}>{saved.has(id) ? "Remove saved idea" : "Save this travel type"}</Button></div>
+      <div className="service-intro"><p className="eyebrow">Personalized travel planning</p><div className="service-heading"><h1 id="service-title">{trip.name}</h1><IconButton type="button" className="service-save" aria-label={(saved.has(id) ? "Remove " : "Save ") + trip.name + (saved.has(id) ? " from saved ideas" : "")} title={saved.has(id) ? "Remove from saved ideas" : "Save travel style"} aria-pressed={saved.has(id)} onClick={()=>toggleSave(id)}><span aria-hidden="true">{saved.has(id) ? "♥" : "♡"}</span></IconButton></div><p>{trip.intro}</p>
+        <div className="service-actions"><QuoteAction tripId={id} id="detail-plan" aria-label={(inquiryFor(id)?"Request a custom quote":"Start planning")+" — discuss "+trip.name+" with Dalena"} onEmail={event=>onPlan(event,id)}/></div>
         <p className="service-contact">Prefer to talk? <a href="mailto:dalena@taylordfreedomtravels.com">Email Dalena</a> or <a href="tel:+16562253636">call (656) 225-3636</a>.</p>
       </div>
       <div className="service-image"><img src={siteRoot+"assets/"+card.image} srcSet={photoSrcSet(id,siteRoot)} sizes="(max-width: 760px) calc(100vw - 48px), 50vw" width={card.width||800} height={card.height||640} alt={card.alt}/></div>
