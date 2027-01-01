@@ -4,6 +4,7 @@ import {fileURLToPath} from "node:url";
 import {spawnSync} from "node:child_process";
 import {build} from "vite";
 import {verifiedHttps} from "../src/site-config.js";
+import {launchPages,htmlEscape as esc} from "./launch-pages.mjs";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const receiptPath=process.argv[2]&&resolve(process.argv[2]);
@@ -19,28 +20,27 @@ const verify=inputsOnly=>spawnSync(process.execPath,[resolve(root,"tests/launch-
 if(!verify(true))process.exit(1);
 const receipt=JSON.parse(readFileSync(receiptPath,"utf8").replace(/^\uFEFF/,""));
 const canonical=verifiedHttps(receipt.canonical);
-const title="Taylor'd Freedom Travels | Personalized travel. Extraordinary experiences.";
-const description="Personalized cruises, couples' escapes and all-inclusive vacations with travel advisor Dalena Taylor.";
-const image=canonical+"assets/beach-1440.webp";
-const esc=v=>String(v).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
-const metadata=[
-  '<link rel="canonical" href="'+esc(canonical)+'">',
-  ...Object.entries({"og:type":"website","og:url":canonical,"og:title":title,"og:description":description,"og:image":image})
-    .map(([k,v])=>'<meta property="'+k+'" content="'+esc(v)+'">'),
-  ...Object.entries({"twitter:card":"summary_large_image","twitter:title":title,"twitter:description":description,"twitter:image":image})
-    .map(([k,v])=>'<meta name="'+k+'" content="'+esc(v)+'">')
-].join("\n");
 await build({root,build:{outDir:out,emptyOutDir:true}});
-const index=resolve(out,"index.html");
-const preview=readFileSync(index,"utf8");
-if(!preview.includes('<meta name="robots" content="noindex, nofollow">'))throw Error("Expected preview noindex tag missing; refusing to prepare indexable artifact.");
+const previews=launchPages.map(page=>({page,file:resolve(out,page.path,"index.html"),html:readFileSync(resolve(out,page.path,"index.html"),"utf8")}));
+if(previews.some(p=>!p.html.includes('<meta name="robots" content="noindex, nofollow">')))throw Error("Expected preview noindex tag missing; refusing to prepare indexable artifact.");
 try{
-  writeFileSync(index,preview.replace('<meta name="robots" content="noindex, nofollow">','<meta name="robots" content="index, follow">\n'+metadata));
-  writeFileSync(resolve(out,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+esc(canonical)+'</loc></url></urlset>\n');
+  for(const {page,file,html} of previews){
+    const url=canonical+page.path;
+    const image=canonical+"assets/"+page.image;
+    const metadata=[
+      '<link rel="canonical" href="'+esc(url)+'">',
+      ...Object.entries({"og:type":"website","og:url":url,"og:title":page.title,"og:description":page.description,"og:image":image})
+        .map(([k,v])=>'<meta property="'+k+'" content="'+esc(v)+'">'),
+      ...Object.entries({"twitter:card":"summary_large_image","twitter:title":page.title,"twitter:description":page.description,"twitter:image":image})
+        .map(([k,v])=>'<meta name="'+k+'" content="'+esc(v)+'">')
+    ].join("\n");
+    writeFileSync(file,html.replace('<meta name="robots" content="noindex, nofollow">','<meta name="robots" content="index, follow">\n'+metadata));
+  }
+  writeFileSync(resolve(out,"sitemap.xml"),'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+launchPages.map(page=>"<url><loc>"+esc(canonical+page.path)+"</loc></url>").join("")+'</urlset>\n');
   if(new URL(canonical).pathname==="/")writeFileSync(resolve(out,"robots.txt"),"User-agent: *\nAllow: /\nSitemap: "+canonical+"sitemap.xml\n");
   if(!verify(false))throw Error("Production artifact failed verification.");
 } catch(error){
-  writeFileSync(index,preview); // failed candidate stays non-indexable
+  for(const {file,html} of previews)writeFileSync(file,html); // failed candidate stays non-indexable
   throw error;
 }
-console.log("Prepared separate dist-production directory. Nothing deployed. Preview dist/ is unchanged.");
+console.log("Prepared separate six-page dist-production directory. Nothing deployed. Preview dist/ is unchanged.");

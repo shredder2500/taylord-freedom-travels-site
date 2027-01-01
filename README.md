@@ -25,12 +25,12 @@ GitHub Actions builds the locked dependencies and deploys dist/ to GitHub Pages 
 
 ## Assets
 
-Owner-provided logo and portrait are reused, and the five categories use license-verified illustrative Unsplash photographs with responsive WebP assets. See PHOTO-CREDITS.md for preview source attribution and PHOTO-LAUNCH-CHECKLIST.md for the six owner-supplied travel images required before production launch. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
+Owner-provided logo, portrait and three travel photographs are reused. Resort and couples currently use license-verified temporary Unsplash photographs; hero is also temporary. Responsive WebP derivatives preserve source sizes. See PHOTO-CREDITS.md for preview source attribution and PHOTO-LAUNCH-CHECKLIST.md for the six owner-supplied travel images required before production launch. No raw business-card or email attachments, prototype selector, credentials, mock reviews, or private design notes are in this repo.
 
 
 ## Browser regression test
 
-Run Node.js 22+ and Chrome (set CHROME_PATH if needed). The test launches a separate temporary headless Chrome profile and checks real desktop/mobile layout, fonts, all five categories, filters, saved ideas, comparison, quote draft and errors. No email is sent.
+Run Node.js 22+ and Chrome (set CHROME_PATH if needed). The test launches a separate temporary headless Chrome profile and checks real desktop/mobile layout, fonts, all five real static service pages (including direct refresh and Back), saved ideas, comparison, quote draft and errors. No email is sent.
 
     npm run build
     node tests/browser-smoke.cjs
@@ -40,8 +40,10 @@ Set QA_OUTPUT to an optional local screenshot directory. Browser evidence is not
 
 ## Future resource links
 
-Set confirmed HTTPS URLs in src/site-config.js for the inquiry form, cruise guide, and the AmaWaterways and The Ritz-Carlton Yacht Collection informational links. Null leaves resource cards labeled Link coming soon and the quote workflow uses an email draft. When the owner supplies a verified HTTPS inquiry form, the primary quote action opens that form directly, with an explicit email-draft alternative. No placeholder link opens an unverified site.
+Set confirmed HTTPS URLs in src/site-config.js for the inquiry form, cruise guide, and the AmaWaterways and The Ritz-Carlton Yacht Collection informational links. Null keeps resources unlisted. Owner-supplied consultation forms are direct primary actions; the honest email alternative remains available. When the owner supplies a verified HTTPS inquiry form, the primary quote action opens that form directly, with an explicit email-draft alternative. No placeholder link opens an unverified site.
 
+
+The static service routes under travel/ are separate HTML entries and work with both project-prefix and origin-root hosting. Run node tests/browser-smoke.cjs with TEST_BASE_PATH=/taylord-freedom-travels-site/ to exercise the project-prefix build locally.
 ## Production release
 
-See PRODUCTION-RELEASE.md for the non-deploying preflight, private receipt format, launch gate and rollback. The preview remains noindex until explicitly approved for release.
+See PRODUCTION-RELEASE.md for separate non-deploying production preflight, private receipt and rollback. The default GitHub Pages preview remains noindex.

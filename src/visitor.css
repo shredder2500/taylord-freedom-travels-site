@@ -57,3 +57,60 @@
   .discovery-actions{justify-content:space-between;flex-wrap:nowrap;gap:8px;margin-top:4px;font-size:.8rem}
   .MuiButton-root.shortlist-filter{padding:5px 9px;font-size:.8rem}
 }
+
+/* Real service pages use the same editorial grid, palette and typography. */
+.discovery .destinations{margin-top:22px}
+.service-page{max-width:1220px;width:calc(100% - 48px);margin:0 auto 56px;color:var(--ink)}
+.service-breadcrumb{display:flex;flex-wrap:wrap;align-items:center;gap:9px;padding:12px 0 18px;font-size:.85rem;color:var(--muted)}
+.service-breadcrumb a{display:inline-flex;min-height:44px;align-items:center}
+.service-breadcrumb a,.service-contact a,.other-services a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.service-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:center;padding:12px 0 44px}
+.service-intro h1{font-size:clamp(2.1rem,4.5vw,3.75rem);line-height:1.12;letter-spacing:-.035em;margin:10px 0 18px}
+.service-intro>p:not(.eyebrow){line-height:1.65;color:var(--muted)}
+.service-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:24px 0 14px}
+.service-contact{font-size:.86rem}
+.service-image{border-radius:75px 12px 12px 12px;overflow:hidden}
+.service-image img{aspect-ratio:5/4;max-height:365px;object-fit:cover}
+.service-planning{border-top:1px solid var(--line);padding:32px 0}
+.service-planning h2,.service-next h2,.other-services h2{font-size:clamp(1.65rem,3.5vw,2.35rem);letter-spacing:-.02em}
+.service-planning-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:24px 0}
+.service-planning-grid section{border-top:3px solid var(--line);padding-top:14px}
+.service-planning h3{font-size:1.1rem;line-height:1.35;margin-bottom:8px}
+.service-planning p,.service-checks,.service-next p{font-size:.92rem;line-height:1.65;color:var(--muted)}
+.service-checks{background:var(--soft);border-radius:12px;padding:24px}
+.service-checks ul{margin:10px 0 0;padding-left:22px}
+.service-checks li+li{margin-top:8px}
+.service-next{background:var(--ink);color:white;padding:30px;border-radius:12px;margin-bottom:32px}
+.service-next p{color:white;margin:12px 0 18px}
+.service-next .primary{background:white;color:var(--accent)}
+.service-next .quote-email-fallback{color:white}
+.other-services ul{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:10px 0}
+.other-services a{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem;font-weight:600}
+@media(max-width:760px){
+ .discovery .destinations{margin-top:14px}
+ .service-page{margin-bottom:32px}
+ .service-breadcrumb{padding:8px 0 10px;font-size:.78rem}
+ .service-hero{grid-template-columns:1fr;gap:16px;padding:8px 0 24px}
+ .service-intro h1{margin:8px 0 12px}
+ .service-intro>p:not(.eyebrow){font-size:.92rem}
+ .service-actions{margin:16px 0 12px;gap:8px}
+ .service-image{border-radius:54px 9px 9px 9px}
+ .service-image img{max-height:210px}
+ .service-planning{padding:24px 0}
+ .service-planning-grid{grid-template-columns:1fr;gap:14px;margin:18px 0}
+ .service-planning-grid section{padding-top:10px}
+ .service-checks,.service-next{padding:18px}
+}
+
+.destination-interests{margin-top:18px;padding-top:16px;border-top:1px solid var(--hairline)}
+.destination-interests h3{font-size:1.15rem;margin-bottom:6px}
+.destination-interests p{font-size:.9rem;color:var(--muted)}
+.service-supplier{padding:22px 0;border-top:1px solid var(--line);margin-bottom:22px}
+.service-supplier h2{font-size:clamp(1.55rem,3vw,2rem)}
+.service-supplier p{font-size:.91rem;line-height:1.6;margin:10px 0}
+body[data-service="yacht"] .service-image{max-width:392px;justify-self:center;width:100%}
+body[data-service="yacht"] .service-image img{aspect-ratio:392/490;max-height:none;object-fit:contain}
+@media(max-width:760px){body[data-service="yacht"] .service-image{max-width:280px}}
+/* Keep both verified inquiry and email options compact at mobile widths. */
+.hero-actions .quote-email-fallback{min-height:44px;white-space:nowrap}
+@media(max-width:760px){.hero{padding-bottom:20px}.hero-image img{height:168px}.hero-actions .MuiButton-root.primary{padding:10px 12px;font-size:.82rem}.hero-actions .quote-email-fallback.MuiButton-root.text-link{font-size:.78rem}.hero-actions .hero-explore{font-size:.8rem}}
