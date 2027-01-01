@@ -1,0 +1,115 @@
+"use strict";
+const fs = require("node:fs");
+const fsp = require("node:fs/promises");
+const path = require("node:path");
+const os = require("node:os");
+const http = require("node:http");
+const {spawn} = require("node:child_process");
+const assert = require("node:assert/strict");
+const root = path.resolve(__dirname,"..");
+const chrome = process.env.CHROME_PATH || (process.platform === "win32" ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : "/usr/bin/google-chrome");
+const sleep = n => new Promise(r => setTimeout(r,n));
+async function until(fn, description, timeout = 12000) {
+  const end = Date.now() + timeout;
+  let e;
+  while (Date.now() < end) {
+    try { const value = await fn(); if (value) return value; } catch(err) { e = err; }
+    await sleep(100);
+  }
+  throw new Error(description + (e ? ": " + e.message : ""));
+}
+const types = {".html":"text/html; charset=utf-8",".js":"application/javascript; charset=utf-8",".css":"text/css; charset=utf-8",".svg":"image/svg+xml",".jpg":"image/jpeg",".png":"image/png",".woff2":"font/woff2"};
+async function serve() {
+  const server=http.createServer((req,res)=>{
+    const url=new URL(req.url,"http://localhost");
+    const rel=decodeURIComponent(url.pathname).replace(/^\/+/,"") || "index.html";
+    const file=path.resolve(root,rel);
+    if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {res.writeHead(404);res.end();return;}
+    res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream"});fs.createReadStream(file).pipe(res);
+  });
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
+  return {server,url:"http://127.0.0.1:"+server.address().port+"/"};
+}
+(async()=>{
+  const local=process.argv[2]?null:await serve();
+  const url=process.argv[2]||local.url;
+  const profile=await fsp.mkdtemp(path.join(os.tmpdir(),"tft-chrome-"));
+  const child=spawn(chrome,["--headless=new","--remote-debugging-port=0","--user-data-dir="+profile,"--no-first-run","--no-default-browser-check","--disable-gpu","--disable-background-networking","about:blank"],{stdio:"ignore",windowsHide:true});
+  let ws;
+  try {
+    const port=await until(async()=> (await fsp.readFile(path.join(profile,"DevToolsActivePort"),"utf8")).split(/\r?\n/)[0], "Chrome debug port");
+    const pages=await (await fetch("http://127.0.0.1:"+port+"/json/list")).json();
+    ws=new WebSocket(pages.find(p=>p.type==="page").webSocketDebuggerUrl);
+    await new Promise((r,j)=>{ws.addEventListener("open",r,{once:true});ws.addEventListener("error",j,{once:true})});
+    let id=0;
+    const pending=new Map(), exceptions=[], badResponses=[];
+    ws.addEventListener("message",event=>{
+      const data=JSON.parse(event.data);
+      if(data.id){const entry=pending.get(data.id);if(!entry)return;pending.delete(data.id);data.error?entry.reject(new Error(data.error.message)):entry.resolve(data.result);}
+      if(data.method==="Runtime.exceptionThrown")exceptions.push(data.params.exceptionDetails.text);
+      if(data.method==="Network.responseReceived" && data.params.response.status>=400 && data.params.response.url.startsWith(url))badResponses.push(data.params.response.url+" "+data.params.response.status);
+    });
+    const call=(method,params={})=>new Promise((resolve,reject)=>{const sid=++id;pending.set(sid,{resolve,reject});ws.send(JSON.stringify({id:sid,method,params}));});
+    async function ev(expression){
+      const r=await call("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});
+      if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+      return r.result.value;
+    }
+    const click=sel=>ev("document.querySelector("+JSON.stringify(sel)+").click()");
+    const ready=()=>until(()=>ev("document.readyState==='complete' && document.querySelectorAll('.destination').length===5 && document.fonts.status==='loaded'"),"document and Montserrat loaded");
+    const metrics=(width,height,mobile=false)=>call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
+    const dims=()=>ev("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.destinations')).gridTemplateColumns,overflow:getComputedStyle(document.querySelector('.destinations')).overflowX,cards:[...document.querySelectorAll('.destination:not([hidden])')].map(c=>({title:c.querySelector('h3').textContent,titleSize:parseFloat(getComputedStyle(c.querySelector('h3')).fontSize),tagSize:parseFloat(getComputedStyle(c.querySelector('.card-tagline')).fontSize),imageHeight:c.querySelector('img').getBoundingClientRect().height,top:c.getBoundingClientRect().top})),font:getComputedStyle(document.body).fontFamily,loaded:document.fonts.check('700 22px Montserrat'),portrait:document.querySelector('.advisor-portrait img').complete})");
+    async function shot(name) {
+      const out=process.env.QA_OUTPUT;
+      if(!out)return;
+      await fsp.mkdir(out,{recursive:true});
+      const r=await call("Page.captureScreenshot",{format:"png",fromSurface:true});
+      await fsp.writeFile(path.join(out,name+".png"),Buffer.from(r.data,"base64"));
+    }
+    await call("Page.enable");await call("Runtime.enable");await call("Network.enable");
+    await metrics(1440,900);await call("Page.navigate",{url});await ready();
+    await until(()=>ev("[...document.images].filter(i=>i.loading!=='lazy').every(i=>i.complete && i.naturalWidth>0)"),"hero and brand image loaded");
+    const desktop=await dims();
+    assert.equal(desktop.cards.length,5);assert(desktop.cards.every(c=>c.titleSize>c.tagSize&&c.imageHeight<=221));assert(desktop.scrollWidth<=desktop.width);assert(desktop.font.includes("Montserrat")&&desktop.loaded);
+    await shot("desktop-home");
+    await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);
+    await shot("desktop-categories");
+    await click('[data-filter="cruise"]');assert.equal((await dims()).cards.length,3);
+    await click('[data-filter="couples"]');assert.equal((await dims()).cards[0].title,"Couples’ trips");
+    await click('[data-filter="all"]');assert.equal((await dims()).cards.length,5);
+    await click('[data-id="river"] .save');assert.equal(await ev("document.querySelector('#saved-count').textContent"),"1");
+    await click('[data-compare]');assert(await ev("document.querySelector('#comparison').open"));assert(await ev("document.querySelector('#comparison-copy').textContent.includes('River cruises')"));
+    await click('#comparison .close');await click('[data-share]');assert(await ev("document.querySelector('#share-text').value.includes('River cruises')"));
+    await call("Page.reload");await ready();assert.equal(await ev("document.querySelector('[data-id=river] .save').getAttribute('aria-pressed')"),"true");
+    await click('[data-detail="river"]');assert(await ev("document.querySelector('#detail').open"));
+    await click('#detail-plan');assert.equal(await ev("document.querySelector('#trip-form').elements.style.value"),"River cruise");
+    assert(await ev("document.querySelector('#planner').open"));
+    await ev("(()=>{const f=document.querySelector('#trip-form');f.elements.destination.value='Rhine & Moselle'; f.elements.name.value='QA sample'; f.elements.email.value='qa@example.invalid'; f.elements.includeSaved.checked=true; f.requestSubmit();})()");
+    assert(await ev("!document.querySelector('#trip-result').hidden"));
+    const draft=await ev("document.querySelector('#email-draft').getAttribute('href')");
+    assert(draft.startsWith("mailto:dalena@taylordfreedomtravels.com?subject="));
+    assert(decodeURIComponent(draft).includes("Rhine & Moselle")&&decodeURIComponent(draft).includes("Saved ideas: River cruises"));
+    assert.deepEqual(await ev("Object.keys(localStorage).sort()"),["tft-saved-categories-v1"]);
+    await click('#edit-quote');assert(await ev("!document.querySelector('#trip-form').hidden"));
+    await click('#planner .close');assert(await ev("!document.querySelector('dialog[open]')"));
+    await metrics(390,844,true);await call("Page.reload");await ready();const mobile=await dims();
+    assert.equal(mobile.cards.length,5);assert(mobile.scrollWidth<=mobile.width);assert(mobile.cards.every(c=>c.imageHeight<=161&&c.titleSize>c.tagSize));assert(new Set(mobile.cards.map(c=>Math.round(c.top))).size>=3);
+    await ev("window.scrollTo({top:0,behavior:\"instant\"})");await sleep(150);await shot("mobile-home");
+    await click(".menu");assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"true");
+    await click('nav a[href="#discover"]');assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"false");
+    await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);await shot("mobile-categories");
+    await click('[data-detail="couples"]');await click('#detail-plan');assert.equal(await ev("document.querySelector('#trip-form').elements.style.value"),"Couples’ escape");await shot("mobile-planner");
+    const focus=await ev("document.querySelector('#planner').contains(document.activeElement)");assert(focus);await click('#planner .close');
+    await metrics(320,720,true);await sleep(150);const narrow=await dims();assert(narrow.scrollWidth<=narrow.width);assert.equal(narrow.cards.length,5);
+    assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
+    console.log(JSON.stringify({url,desktop,mobile,narrowWidth:narrow.width,quoteDraftVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
+  } finally {
+    if(ws)ws.close();
+    child.kill();
+    if(local)local.server.close();
+    await sleep(350);
+    await fsp.rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:150}).catch(()=>{});
+  }
+})().catch(err=>{console.error(err);process.exitCode=1;});
+
+
