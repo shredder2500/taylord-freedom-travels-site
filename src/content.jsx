@@ -16,7 +16,7 @@ export function Hero({onPlan} = {}) {return (
 <p className="hero-byline">Your travel advisor: <a href="#advisor">Dalena Taylor</a></p><h1 id="hero-title">Your vacation.<br />Taylor’d your way.</h1>
 <p className="lede">Ocean and river cruises, luxury yachts, all-inclusive resorts and couples’ trips. Get personal help choosing the trip that fits you.</p>
 <div className="hero-actions"><QuoteAction onEmail={onPlan}/><a className="hero-explore text-link" href="#discover">Explore travel styles <span aria-hidden="true">→</span></a></div>
-</div><div className="hero-image"><img src="./assets/beach-960.webp" srcSet="./assets/beach-640.webp 640w, ./assets/beach-960.webp 960w, ./assets/beach-1440.webp 1440w, ./assets/beach-1800.webp 1800w" sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1300px) 52vw, 650px" fetchPriority="high" width="1800" height="1197" alt="Beautiful beach and turquoise water, travel inspiration" /></div></section>
+</div><div className="hero-image"><img src="./assets/beach-960.webp" srcSet="./assets/beach-640.webp 640w, ./assets/beach-960.webp 960w, ./assets/beach-1440.webp 1440w, ./assets/beach-1800.webp 1800w" sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1300px) 52vw, 650px" fetchPriority="high" width="1800" height="1200" alt="Waves rolling onto a sandy Hawaiian beach beside a green headland" /></div></section>
 );}
 
 export function Advisor({onPlan} = {}) {return (
