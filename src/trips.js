@@ -33,7 +33,7 @@ export const trips = {
     checks: ["Verify actual ship facilities and accessibility.", "Check which activities, transfers, drinks and gratuities are included.", "Review luggage limits, cancellation terms and weather policies."]
   },
   resort: {
-    name: "All-inclusives", style: "All-inclusive getaway",
+    name: "All-inclusive resorts", style: "All-inclusive getaway",
     intro: "Trade daily logistics for more time together. The best fit starts with the atmosphere you want, not simply the all-inclusive label.",
     example: "A Caribbean retreat with relaxed resort days, a beach or pool afternoon and an optional outing.",
     sections: [

@@ -3,13 +3,14 @@ import { createRoot } from "react-dom/client";
 import {
   ThemeProvider, createTheme, StyledEngineProvider,
   Button, IconButton, Card, Dialog, TextField, Checkbox,
-  FormControlLabel, ToggleButton, ToggleButtonGroup, Snackbar
+  FormControlLabel, ToggleButton, ToggleButtonGroup, Snackbar, Accordion, AccordionSummary, AccordionDetails
 } from "@mui/material";
 import { Hero, Advisor, Process, PlanningGuide, Resources, Closing, Footer } from "./content.jsx";
 import { trips } from "./trips.js";
-import { siteLinks, verifiedHttps } from "./site-config.js";
+import { QuoteAction, quoteUrl } from "./quote-action.jsx";
 import "./style.css";
 import "./editorial.css";
+import "./visitor.css";
 
 const theme = createTheme({
   palette: {
@@ -88,7 +89,7 @@ function Header({ onPlan, menuRef }) {
       <a href="#discover" onClick={() => setOpen(false)}>Trips</a>
       <a href="#advisor" onClick={() => setOpen(false)}>Meet Dalena</a>
       <a href="#planning-guide" onClick={() => setOpen(false)}>Planning FAQs</a>
-      <Button type="button" className="nav-cta" onClick={e => {setOpen(false); onPlan(e);}}>Request a quote</Button>
+      <QuoteAction className="nav-cta" onNavigate={()=>setOpen(false)} onEmail={e=>{setOpen(false);onPlan(e);}}/>
     </nav>
   </header>;
 }
@@ -109,18 +110,20 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
   const [showShare, setShowShare] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy shortlist");
   const shareRef = useRef(null);
-  useEffect(() => { setCopyLabel("Copy shortlist"); }, [saved]);
+  useEffect(() => { setCopyLabel("Copy shortlist"); if (!saved.size) setShowShare(false); }, [saved]);
   useEffect(() => {
     if (copyLabel === "Copy shortlist") return;
     const timeout = setTimeout(() => setCopyLabel("Copy shortlist"), 2500);
     return () => clearTimeout(timeout);
   }, [copyLabel]);
   function prepareShare() {
+    if (!saved.size) return;
     setShowShare(true);
     setCopyLabel("Copy shortlist");
     requestAnimationFrame(() => shareRef.current?.focus());
   }
   const copy = async () => {
+    if (!saved.size) return;
     try {
       await navigator.clipboard.writeText(shareText(saved));
       setCopyLabel("Copied!"); announce("Copied to clipboard.");
@@ -143,12 +146,12 @@ function Discovery({ saved, toggleSave, openDetails, openCompare, announce }) {
         <Button type="button" className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name} onClick={e => openDetails(card.id, e)}>Explore <span aria-hidden="true">→</span></Button></div>
       </Card>)}
     </div>
-    <div className="inspiration-tools"><div className="saved-summary"><strong>Saved ideas (<span id="saved-count">{saved.size}</span>)</strong><span>{saved.size ? "Keep your favorites together." : "Tap a heart to start your shortlist."}</span></div><div className="saved-actions"><Button type="button" className="text-link" data-compare onClick={openCompare}>Compare</Button><Button type="button" className="text-link" data-share onClick={prepareShare}>Share shortlist</Button></div><div id="share-output" hidden={!showShare}>
+    <div className="inspiration-tools"><div className="saved-summary"><strong>Saved ideas (<span id="saved-count">{saved.size}</span>)</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Tap a heart to start your shortlist."}</span></div><div className="saved-actions"><Button type="button" className="text-link" data-compare disabled={saved.size<2} onClick={openCompare}>Compare</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share shortlist</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
         <Field label="Your shortlist" id="share-text" value={shareText(saved)} readOnly rows={4} inputRef={shareRef} />
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
       </div>
     </div>
-    <p className="section-note">Trip ideas are illustrative, not live offers. Favorites are saved in this browser.</p>
+    <p className="section-note">Trip ideas are for inspiration. Dalena will confirm availability and inclusions for your trip.</p>
   </section>;
 }
 
@@ -158,21 +161,21 @@ function Detail({ id, onPlan, titleRef }) {
     <p className="eyebrow">A little inspiration</p>
     <h2 id="detail-title" tabIndex={-1} ref={titleRef}>{trip.name}</h2>
     <div id="detail-copy">
-      <p className="detail-example">Example concept: {trip.example}</p><p>{trip.intro}</p>
+      <p>{trip.intro}</p><div className="detail-quote"><QuoteAction id="detail-plan" onEmail={()=>onPlan(id)}>Request a quote for this trip</QuoteAction></div><p className="detail-example">Example concept: {trip.example}</p>
       <div className="detail-grid">
         {trip.sections.map(([title, copy]) => <section key={title}><h3>{title}</h3><p>{copy}</p></section>)}
         <section><h3>Before choosing</h3><ul>{trip.checks.map(check => <li key={check}>{check}</li>)}</ul></section>
       </div>
     </div>
-    <p className="section-note">Illustrative planning guidance, not an available package, confirmed itinerary or offer. Availability and inclusions must be checked for your quote.</p>
-    <Button type="button" className="primary" id="detail-plan" onClick={() => onPlan(id)}>Request a quote for this trip</Button>
+    <p className="section-note">Your advisor will confirm itinerary options, inclusions and availability in your personalized quote.</p>
+
   </>;
 }
 function Comparison({ saved, onPlan, titleRef }) {
   const ids = Object.keys(trips).filter(id => saved.has(id));
   return <><h2 id="compare-title" tabIndex={-1} ref={titleRef}>Your saved directions.</h2>
     <div id="comparison-copy">
-      {ids.length ? <>
+      {ids.length >= 2 ? <>
         <p>Compare how each trip might feel and what to ask about before requesting a quote.</p>
         <div className="comparison-grid">{ids.map(id => <Card key={id} component="article" elevation={0} className="comparison-card">
           <h3>{trips[id].name}</h3>
@@ -182,16 +185,17 @@ function Comparison({ saved, onPlan, titleRef }) {
             <dt>Choices to consider</dt><dd>{trips[id].sections[1][1]}</dd>
             <dt>Check before booking</dt><dd>{trips[id].checks[0]}</dd>
           </dl>
-          <Button type="button" className="text-link" aria-label={"Request a quote for " + trips[id].name} onClick={() => onPlan(id)}>Request a quote</Button>
+          <QuoteAction className="text-link" aria-label={"Request a quote for " + trips[id].name} onEmail={()=>onPlan(id)}/>
         </Card>)}</div>
-      </> : <p>Save a few ideas with the heart buttons first, then compare them here.</p>}
+      </> : <p>Save at least two trip ideas with the heart buttons first.</p>}
     </div>
-    <p className="section-note">Your shortlist is saved in this browser only. Nothing is booked or sent.</p>
+    <p className="section-note">Your shortlist stays in this browser.</p>
   </>;
 }
 
 function Planner({ fields, setFields, result, setResult, saved, titleRef, announce }) {
   const [errors, setErrors] = useState({});
+  const [moreDetails, setMoreDetails] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy draft");
   const resultTitle = useRef(null);
   const destinationRef = useRef(null);
@@ -217,21 +221,26 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
     catch {quoteRef.current?.focus(); quoteRef.current?.select();setCopyLabel("Text selected — copy it");announce("Text selected. Use your browser’s Copy command.");}
   }
   return <>
-    <p className="eyebrow">Your vacation. Your way.</p><h2 id="plan-title" tabIndex={-1} ref={titleRef}>Request your personal quote.</h2>
-    <p>Tell Dalena what you’re imagining. We’ll prepare an email draft for you to review, edit and send from your own email app.</p>
-    {verifiedHttps(siteLinks.inquiryForm) && <p><Button component="a" className="secondary" href={verifiedHttps(siteLinks.inquiryForm)} target="_blank" rel="noopener noreferrer">Use the online inquiry form</Button></p>}
+    <h2 id="plan-title" tabIndex={-1} ref={titleRef}>Request your personal quote.</h2>
+    <p>Tell Dalena about your trip. You’ll review an email draft before sending it.</p>
+    {quoteUrl && <p><Button component="a" className="secondary" href={quoteUrl} target="_blank" rel="noopener noreferrer">Use the online inquiry form instead</Button></p>}
     <form id="trip-form" hidden={result !== null} onSubmit={submit}>
-      <div className="form-row"><Field label="Name (optional)" {...formProps("name")} autoComplete="name" maxLength={120} /><Field label="Reply email (optional)" {...formProps("email")} type="email" autoComplete="email" maxLength={150} /></div>
-      <Field label="Occasion (optional)" {...formProps("occasion")} placeholder="Anniversary, honeymoon, or simply a getaway" maxLength={160} />
-      <Field label="What kind of trip?" {...formProps("style")} options={[...Object.values(trips).map(t => t.style), { value: "Open to ideas", label: "I’m open to ideas" }]} />
-      <Field label="Destination (optional)" {...formProps("destination")} inputRef={destinationRef} placeholder="Not sure yet? Leave blank for ideas" maxLength={200} />
-      <div className="form-row"><Field label="When?" {...formProps("when")} options={["Flexible","Next 3 months","3–6 months","6–12 months","More than a year"]}/><Field label="Travelers" {...formProps("travelers")} type="number" min={1} required inputRef={travelersRef} error={Boolean(errors.travelers)} helperText={errors.travelers}/></div>
-      <div className="form-row"><Field label="Approximate trip length" {...formProps("length")} options={["Not sure yet","3–5 nights","6–8 nights","9–14 nights","15+ nights"]}/><Field label="Departure airport or port (optional)" {...formProps("departure")} placeholder="e.g. XNA or Miami" maxLength={120}/></div>
-      <Field label="Specific dates or preferred month (optional)" {...formProps("dates")} placeholder="Approximate dates and flexibility" maxLength={120}/>
-      <Field label="Total trip budget (optional)" {...formProps("budget")} placeholder="Amount + currency; include flights or exclude them?" maxLength={120}/>
-      <Field label="Your top priorities (optional)" {...formProps("priorities")} placeholder="Quiet beach, a balcony cabin, food, a celebration." maxLength={800} rows={3}/>
-      <FormControlLabel className="check-label" control={<Checkbox name="includeSaved" checked={fields.includeSaved} onChange={e=>setFields(prev=>({...prev, includeSaved:e.target.checked}))} />} label="Include my saved trip categories"/>
-      <p className="form-privacy">No payment information, passports, identity documents or medical details. This static site does not save your contact or quote entries, and nothing is sent automatically.</p>
+      <Field label="What kind of trip?" {...formProps("style")} options={[...Object.values(trips).map(t => t.style), { value: "Open to ideas", label: "I'm open to ideas" }]} />
+      <Field label="Destination (optional)" {...formProps("destination")} inputRef={destinationRef} placeholder="Leave blank for ideas" maxLength={200} />
+      <div className="form-row form-row--essential"><Field label="When?" {...formProps("when")} options={["Flexible","Next 3 months","3-6 months","6-12 months","More than a year"]}/><Field label="Travelers" {...formProps("travelers")} type="number" min={1} required inputRef={travelersRef} error={Boolean(errors.travelers)} helperText={errors.travelers}/></div>
+      <div className="form-row form-row--contact"><Field label="Name (optional)" {...formProps("name")} autoComplete="name" maxLength={120}/><Field label="Email (optional)" {...formProps("email")} type="email" autoComplete="email" maxLength={150}/></div>
+      <Accordion expanded={moreDetails} onChange={(_,expanded)=>setMoreDetails(expanded)} disableGutters elevation={0} slotProps={{transition:{unmountOnExit:true}}} className="coastal-accordion quote-more">
+        <AccordionSummary id="quote-more-summary" aria-controls="quote-more-content" className="coastal-summary">Add more details (optional)</AccordionSummary>
+        <AccordionDetails className="coastal-details">
+          <Field label="Occasion (optional)" {...formProps("occasion")} placeholder="Anniversary, honeymoon, or simply a getaway" maxLength={160} />
+          <div className="form-row"><Field label="Approximate trip length" {...formProps("length")} options={["Not sure yet","3-5 nights","6-8 nights","9-14 nights","15+ nights"]}/><Field label="Departure airport or port (optional)" {...formProps("departure")} placeholder="e.g. XNA or Miami" maxLength={120}/></div>
+          <Field label="Specific dates or preferred month (optional)" {...formProps("dates")} placeholder="Approximate dates and flexibility" maxLength={120}/>
+          <Field label="Total trip budget (optional)" {...formProps("budget")} placeholder="Amount + currency; include flights or exclude them?" maxLength={120}/>
+          <Field label="Your top priorities (optional)" {...formProps("priorities")} placeholder="Quiet beach, a balcony cabin, food, a celebration." maxLength={800} rows={3}/>
+          <FormControlLabel className="check-label" control={<Checkbox name="includeSaved" disabled={!saved.size} checked={fields.includeSaved} onChange={e=>setFields(prev=>({...prev, includeSaved:e.target.checked}))} />} label="Include my saved trip categories"/>
+        </AccordionDetails>
+      </Accordion>
+      <p className="form-privacy">Please omit payment, passport, identity or medical details. Quote details stay on this page until you send the draft.</p>
       <Button type="submit" className="primary">Preview my quote request</Button>
     </form>
     <div id="trip-result" hidden={result === null}>
@@ -294,14 +303,14 @@ function App() {
     <Header onPlan={openPlanner} menuRef={menuRef} />
     <main id="main">
       <Hero onPlan={openPlanner}/>
-      <Discovery saved={saved} toggleSave={toggleSave} openDetails={(id,e)=>open({type:"detail",id},e)} openCompare={e=>open({type:"comparison"},e)} announce={announce}/>
+      <Discovery saved={saved} toggleSave={toggleSave} openDetails={(id,e)=>open({type:"detail",id},e)} openCompare={e=>{if(saved.size>=2)open({type:"comparison"},e)}} announce={announce}/>
       <Advisor onPlan={openPlanner}/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><Closing onPlan={openPlanner}/>
     </main>
     <Footer/>
     <Dialog open={Boolean(modal)} onClose={close} maxWidth={false} scroll="paper" disableRestoreFocus transitionDuration={0} onTransitionExited={restoreOpenerFocus} aria-labelledby={titleId}
       slotProps={{paper:{id:modal?.type || "site-dialog",className:"coastal-dialog"},backdrop:{className:"coastal-backdrop"}}}>
       {modal && <>
-        <IconButton type="button" className="close" aria-label={modal.type === "detail" ? "Close trip details" : modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton>
+        <div className="dialog-close-bar"><IconButton type="button" className="close" aria-label={modal.type === "detail" ? "Close trip details" : modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton></div>
         {modal.type === "detail" ? <Detail id={modal.id} titleRef={titleRef} onPlan={id=>openPlanner(null,id)}/>
           : modal.type === "comparison" ? <Comparison titleRef={titleRef} saved={saved} onPlan={id=>openPlanner(null,id)}/>
           : <Planner titleRef={titleRef} fields={fields} setFields={setFields} result={result} setResult={setResult} saved={saved} announce={announce}/>}

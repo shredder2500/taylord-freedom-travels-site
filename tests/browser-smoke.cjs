@@ -6,7 +6,7 @@ const os = require("node:os");
 const http = require("node:http");
 const {spawn} = require("node:child_process");
 const assert = require("node:assert/strict");
-const root = path.resolve(__dirname,"../dist");
+const root = process.env.TEST_DIST ? path.resolve(process.env.TEST_DIST) : path.resolve(__dirname,"../dist");
 const chrome = process.env.CHROME_PATH || (process.platform === "win32" ? "C:/Program Files/Google/Chrome/Application/chrome.exe" : "/usr/bin/google-chrome");
 const sleep = n => new Promise(r => setTimeout(r,n));
 async function until(fn, description, timeout = 12000) {
@@ -58,6 +58,14 @@ async function serve() {
     }
     const press=async (key,code,vk)=>{await call("Input.dispatchKeyEvent",{type:"keyDown",key,code,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk,...(key==="Enter"?{text:"\r",unmodifiedText:"\r"}:{})});await call("Input.dispatchKeyEvent",{type:"keyUp",key,code,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk});};
     const click=sel=>ev("document.querySelector("+JSON.stringify(sel)+").click()");
+    async function pointer(sel,scroll=true) {
+      if(scroll){await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");await sleep(100);}
+      const point=await ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()");
+      assert(point.x>=0&&point.y>=0);
+      await call("Input.dispatchMouseEvent",{type:"mousePressed",x:point.x,y:point.y,button:"left",clickCount:1});
+      await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:point.x,y:point.y,button:"left",clickCount:1});
+    }
+    const quoteMetrics=()=>ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),f=document.querySelector('#trip-form').getBoundingClientRect(),b=document.querySelector('#trip-form button[type=submit]').getBoundingClientRect();return {viewport:innerHeight,paperHeight:p.height,formHeight:f.height,submitTop:b.top,submitBottom:b.bottom,moreExpanded:document.querySelector('#quote-more-summary').getAttribute('aria-expanded')}})()");
     const ready=()=>until(()=>ev("document.readyState==='complete' && document.querySelectorAll('.destination').length===5 && document.fonts.status==='loaded'"),"document and Montserrat loaded");
     const metrics=(width,height,mobile=false)=>call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
     const dims=()=>ev("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.destinations')).gridTemplateColumns,overflow:getComputedStyle(document.querySelector('.destinations')).overflowX,cards:[...document.querySelectorAll('.destination:not([hidden])')].map(c=>({title:c.querySelector('h3').textContent,titleSize:parseFloat(getComputedStyle(c.querySelector('h3')).fontSize),tagSize:parseFloat(getComputedStyle(c.querySelector('.card-description')).fontSize),imageHeight:c.querySelector('img').getBoundingClientRect().height,top:c.getBoundingClientRect().top})),font:getComputedStyle(document.body).fontFamily,loaded:document.fonts.check('700 22px Montserrat'),portrait:document.querySelector('.advisor-portrait img').complete})");
@@ -78,6 +86,35 @@ async function serve() {
     await call("Network.setBlockedURLs",{urls:[]});
     await metrics(1440,900);await call("Page.navigate",{url});await ready();
     await until(()=>ev("[...document.images].filter(i=>i.loading!=='lazy').every(i=>i.complete && i.naturalWidth>0)"),"hero and brand image loaded");
+    if (process.env.CRM_TEST_URL) {
+      const expected=process.env.CRM_TEST_URL;
+      const directSelectors=[".hero .primary","header .nav-cta",".advisor .primary",".process-heading a.text-link",".closing .primary"];
+      for(const selector of directSelectors){
+        const action=await ev("(()=>{const a=document.querySelector("+JSON.stringify(selector)+");return {tag:a.tagName,href:a.href,target:a.target,rel:a.rel}})()");
+        assert.equal(action.tag,"A");assert.equal(action.href,expected);assert.equal(action.target,"_blank");assert(action.rel.includes("noopener"));
+      }
+      // Behave like a real click while preventing any external navigation or disclosure.
+      await ev("document.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.href==="+JSON.stringify(expected)+"){window.__crmClick={href:a.href,trusted:e.isTrusted};e.preventDefault();e.stopImmediatePropagation();}},true)");
+      await pointer(".hero .primary");
+      await until(()=>ev("window.__crmClick?.trusted===true && window.__crmClick.href==="+JSON.stringify(expected)),"trusted direct CRM link click intercepted");
+      assert(await ev("!document.querySelector('[role=dialog]')"));
+      await click(".hero .quote-email-fallback");
+      await until(()=>ev("Boolean(document.querySelector('#planner[role=dialog]'))"),"email fallback explicitly opens local planner");
+      await click("#trip-form button[type=submit]");
+      await until(()=>ev("!document.querySelector('#trip-result').hidden"),"email fallback still prepares draft");
+      assert((await ev("document.querySelector('#email-draft').getAttribute('href')")).startsWith("mailto:"));
+      await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"email planner closed");
+      await pointer('[data-id="river"] .card-photo img');await until(()=>ev("Boolean(document.querySelector('#detail-title'))"),"detail opens");
+      assert.equal(await ev("document.querySelector('#detail-plan').href"),expected);
+      assert(await ev("Boolean(document.querySelector('#detail-plan-email'))"));
+      await click("#detail .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"detail closed");
+      await pointer('[data-id="ocean"] .save');await pointer('[data-id="river"] .save');await click("[data-compare]");
+      await until(()=>ev("document.querySelectorAll('#comparison .comparison-card').length===2"),"comparison");
+      assert(await ev("[...document.querySelectorAll('#comparison .comparison-card a')].every(a=>a.href==="+JSON.stringify(expected)+")"));
+      assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
+      console.log(JSON.stringify({fixture:true,crmDirectPrimaryVerified:true,exactUrl:expected,emailFallbackVerified:true,externalNavigationPrevented:true,errors:exceptions},null,2));
+      return;
+    }
     const desktop=await dims();
     assert(await ev("getComputedStyle(document.querySelector('.hero')).gridTemplateColumns.split(' ').length===2 && parseFloat(getComputedStyle(document.querySelector('#hero-title')).fontSize)<=60 && document.querySelector('.hero-image').getBoundingClientRect().left>document.querySelector('.hero-copy').getBoundingClientRect().right"));
     assert(await ev("document.querySelectorAll('.process-steps li').length===3 && [...document.querySelectorAll('.process-steps li')].every(li=>li.getBoundingClientRect().height>60)"));
@@ -96,29 +133,46 @@ async function serve() {
     await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);
     await shot("desktop-categories");
     await click('[data-filter="cruise"]');assert.equal((await dims()).cards.length,3);
-    await click('[data-filter="resort"]');assert.equal((await dims()).cards[0].title,"All-inclusives");
+    await click('[data-filter="resort"]');assert.equal((await dims()).cards[0].title,"All-inclusive resorts");
     await click('[data-filter="couples"]');assert.equal((await dims()).cards[0].title,"Couples’ trips");
     await click('[data-filter="all"]');assert.equal((await dims()).cards.length,5);
-    await click('[data-id="river"] .save');assert.equal(await ev("document.querySelector('#saved-count').textContent"),"1");
-    await click('[data-compare]');assert(await ev("Boolean(document.querySelector('#comparison[role=dialog]'))"));assert(await ev("document.querySelector('#comparison-copy').textContent.includes('River cruises') && document.querySelector('.comparison-card dl').textContent.includes('Typical pace')"));
-    await click('#comparison .close');await click('[data-share]');assert(await ev("document.querySelector('#share-text').value.includes('River cruises')"));
-    await click('#copy-share');
-    await until(()=>ev("document.querySelector('#copy-share').textContent!=='Copy shortlist'"),"copy action feedback");
-    await click('[data-id="ocean"] .save');
-    await until(()=>ev("document.querySelector('#copy-share').textContent==='Copy shortlist' && document.querySelector('#share-text').value.includes('Ocean cruises')"),"changed shortlist resets copy feedback");
-    await click('[data-share]');
-    await until(()=>ev("document.activeElement.id==='share-text'"),"repeat share action focuses textarea");
-    await click('[data-id="ocean"] .save');
+    assert(await ev("document.querySelector('[data-compare]').disabled && document.querySelector('[data-share]').disabled && document.querySelector('#share-output').hidden"));
+    await pointer('[data-id="ocean"] .card-photo img');
+    await until(()=>ev("document.querySelector('#detail-title').textContent==='Ocean cruises'"),"pointer on category photo opens details");
+    await click('#detail .close');await until(()=>ev("!document.querySelector('[role=dialog]')"),"photo detail closes");
+    await pointer('[data-id="river"] h3');
+    await until(()=>ev("document.querySelector('#detail-title').textContent==='River cruises'"),"pointer on category title opens details");
+    await press("Escape","Escape",27);await until(()=>ev("!document.querySelector('[role=dialog]')"),"title detail closes");
+    await pointer('[data-id="river"] .save');
+    await until(()=>ev("document.querySelector('#saved-count').textContent==='1' && !document.querySelector('[role=dialog]')"),"favorite independent of stretched card action");
+    assert(await ev("document.querySelector('[data-compare]').disabled && !document.querySelector('[data-share]').disabled"));
+    await click('[data-share]');await until(()=>ev("!document.querySelector('#share-output').hidden && document.querySelector('#share-text').value.includes('River cruises')"),"one saved idea can be shared");
+    await click('#copy-share');await until(()=>ev("document.querySelector('#copy-share').textContent!=='Copy shortlist'"),"copy action feedback");
+    await pointer('[data-id="ocean"] .save');
+    await until(()=>ev("!document.querySelector('[data-compare]').disabled && document.querySelector('#copy-share').textContent==='Copy shortlist' && document.querySelector('#share-text').value.includes('Ocean cruises')"),"two saved ideas can be compared and copy feedback resets");
+    await click('[data-compare]');
+    await until(()=>ev("document.querySelectorAll('#comparison .comparison-card').length===2 && document.querySelector('#comparison-copy').textContent.includes('River cruises') && document.querySelector('.comparison-card dl').textContent.includes('Typical pace')"),"useful two-item comparison");
+    await click('#comparison .close');await until(()=>ev("!document.querySelector('[role=dialog]')"),"comparison closes");
+    await click('[data-share]');await until(()=>ev("document.activeElement.id==='share-text'"),"repeat share action focuses textarea");
+    await pointer('[data-id="ocean"] .save');
+    await until(()=>ev("document.querySelector('[data-compare]').disabled && !document.querySelector('[data-share]').disabled && !document.querySelector('#share-text').value.includes('Ocean cruises')"),"removing one updates share");
+    await pointer('[data-id="river"] .save');
+    await until(()=>ev("document.querySelector('#share-output').hidden && document.querySelector('[data-compare]').disabled && document.querySelector('[data-share]').disabled"),"removing last closes share and disables actions");
+    await pointer('[data-id="river"] .save');
+    await until(()=>ev("document.querySelector('#saved-count').textContent==='1'"),"restore a favorite for quote");
     await call("Page.reload");await ready();assert.equal(await ev("document.querySelector('[data-id=river] .save').getAttribute('aria-pressed')"),"true");
     await click(".hero .primary");await until(()=>ev("document.querySelector('#trip-form').elements.style.value==='Open to ideas'"),"default quote style");
+    await until(()=>ev("!document.querySelector('#quote-occasion')"),"optional detail controls collapsed");
+    const desktopQuote=await quoteMetrics();assert(desktopQuote.formHeight<760);await shot("desktop-planner");
     await click("#trip-form button[type=submit]");
     await until(()=>ev("!document.querySelector('#trip-result').hidden"),"undecided desktop traveler can preview without destination");
     assert(decodeURIComponent(await ev("document.querySelector('#email-draft').getAttribute('href')")).includes("Open to suggestions"));
     await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"closes open-to-ideas quote");
-    await click('[data-detail="river"]');await until(()=>ev("document.activeElement.id==='detail-title'"),"trip heading focus");
+    await ev("document.querySelector('[data-detail=river]').focus()");await press("Enter","Enter",13);await until(()=>ev("document.activeElement.id==='detail-title'"),"keyboard trip action opens dialog and heading focus");
     await press("Escape","Escape",27);
     await until(()=>ev("!document.querySelector('[role=dialog]') && document.activeElement.matches('[data-detail=river]')"),"Escape restores focus to trip opener");
     await click('[data-detail="river"]');
+    await until(()=>ev("document.querySelector('#detail-plan').getBoundingClientRect().bottom<=document.querySelector('#detail').getBoundingClientRect().bottom"),"detail quote action visible without scroll");
     await click('#detail-plan');assert.equal(await ev("document.querySelector('#trip-form').elements.style.value"),"River cruise");
     assert(await ev("Boolean(document.querySelector('#planner[role=dialog]'))"));
     assert(await ev("document.querySelector('#planner select').getBoundingClientRect().height>=44"));
@@ -135,13 +189,19 @@ async function serve() {
     await until(()=>ev("document.querySelector('#trip-result').hidden && (document.querySelector('#quote-travelers').getAttribute('aria-invalid')==='true'||!document.querySelector('#quote-travelers').validity.valid)"),"unrepresentable traveler count rejected");
     await ev("document.querySelector('#quote-travelers').focus();document.querySelector('#quote-travelers').select()");
     await call("Input.insertText",{text:"2"});
+    await click("#quote-more-summary");await until(()=>ev("document.querySelector('#quote-budget') && document.querySelector('#quote-more-summary').getAttribute('aria-expanded')==='true'"),"optional details expand");
+    await ev("document.querySelector('#quote-budget').focus()");await call("Input.insertText",{text:"4000 USD"});
+    await ev("document.querySelector('#quote-occasion').focus()");await call("Input.insertText",{text:"Anniversary"});
     await click("[name=includeSaved]");
+    await click("#quote-more-summary");await until(()=>ev("!document.querySelector('#quote-budget')"),"optional controls unmount when collapsed");
+    await click("#quote-more-summary");await until(()=>ev("document.querySelector('#quote-budget')?.value==='4000 USD' && document.querySelector('#quote-occasion').value==='Anniversary' && document.querySelector('[name=includeSaved]').checked"),"optional detail values retained");
+    await click("#quote-more-summary");await until(()=>ev("!document.querySelector('#quote-budget')"),"collapse before preview");
     await click("#trip-form button[type=submit]");
     await until(()=>ev("!document.querySelector('#trip-result').hidden"),"quote preview visible");
     assert(await ev("!document.querySelector('#trip-result').hidden"));
     const draft=await ev("document.querySelector('#email-draft').getAttribute('href')");
     assert(draft.startsWith("mailto:dalena@taylordfreedomtravels.com?subject="));
-    assert(decodeURIComponent(draft).includes("Rhine & Moselle")&&decodeURIComponent(draft).includes("Saved ideas: River cruises"));
+    assert(decodeURIComponent(draft).includes("Rhine & Moselle")&&decodeURIComponent(draft).includes("Saved ideas: River cruises")&&decodeURIComponent(draft).includes("4000 USD")&&decodeURIComponent(draft).includes("Anniversary"));
     assert.deepEqual(await ev("Object.keys(localStorage).sort()"),["tft-saved-categories-v1"]);
     await click('#edit-quote');assert(await ev("!document.querySelector('#trip-form').hidden"));
     await click('#planner .close');await until(()=>ev("!document.querySelector('[role=dialog]')"),"dialog closes");
@@ -154,13 +214,24 @@ async function serve() {
     await click(".menu");assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"true");
     await click('nav a[href="#discover"]');assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"false");
     await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);await shot("mobile-categories");
-    await click('[data-detail="couples"]');await click('#detail-plan');assert.equal(await ev("document.querySelector('#trip-form').elements.style.value"),"Couples’ escape");await shot("mobile-planner");
-    await until(()=>ev("document.activeElement.id==='plan-title'"),"planner title focus");await click('#planner .close');
+    await pointer('[data-id="couples"] h3');await until(()=>ev("Boolean(document.querySelector('#detail-title'))"),"mobile title opens details");await click('#detail-plan');assert.equal(await ev("document.querySelector('#trip-form').elements.style.value"),"Couples’ escape");await shot("mobile-planner");
+    await until(()=>ev("document.activeElement.id==='plan-title'"),"planner title focus");
+    const mobileQuote=await quoteMetrics();assert(mobileQuote.formHeight<760);assert(mobileQuote.submitBottom<=844);assert.equal(mobileQuote.moreExpanded,"false");
+    await shot("mobile-planner");
+    await click("#quote-more-summary");await until(()=>ev("Boolean(document.querySelector('#quote-budget'))"),"mobile extra details expand");
+    await ev("document.querySelector('#planner').scrollTop=document.querySelector('#planner').scrollHeight");await sleep(200);
+    assert(await ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),c=document.querySelector('#planner .close').getBoundingClientRect();return c.top>=p.top&&c.bottom<=p.bottom&&c.height>=44&&document.querySelector('#planner').scrollTop>50})()"));
+    await shot("mobile-planner-sticky-close");
+    await pointer("#planner .close",false);await until(()=>ev("!document.querySelector('[role=dialog]')"),"scrolled close is clickable");
     await click(".hero .primary");await until(()=>ev("document.querySelector('#trip-form').elements.style.value==='Open to ideas'"),"mobile quote defaults to ideas");
     await click("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"undecided mobile traveler can preview");
     assert(decodeURIComponent(await ev("document.querySelector('#email-draft').getAttribute('href')")).includes("Open to suggestions"));
     await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"mobile quote closes");
     await metrics(320,720,true);await sleep(150);const narrow=await dims();assert(narrow.scrollWidth<=narrow.width);assert.equal(narrow.cards.length,5);await ev("window.scrollTo({top:0,behavior:'instant'})");await sleep(150);await shot("narrow-home");await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-categories");
+    await pointer('[data-id="ocean"] .card-photo img');await until(()=>ev("document.querySelector('#detail-title').textContent==='Ocean cruises'"),"narrow photo opens dialog");await click("#detail .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"narrow detail closes");
+    await click(".hero .primary");await until(()=>ev("Boolean(document.querySelector('#planner'))"),"narrow quote opens");
+    const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");
+    await pointer("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"narrow draft reachable with real pointer");await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"narrow quote closes");
     await ev("document.querySelector('#advisor').scrollIntoView({behavior:'instant'})");
     await until(()=>ev("[...document.images].every(i=>i.complete&&i.naturalWidth>0)"),"all optimized and illustrated images load");
     assert(await ev("document.querySelectorAll('.resource-unavailable').length===3 && !document.querySelector('.resource-card a') && document.querySelector('.resource-grid').textContent.includes('AmaWaterways') && document.querySelector('.resource-grid').textContent.includes('The Ritz-Carlton Yacht Collection')"));
@@ -170,8 +241,9 @@ async function serve() {
     await until(()=>ev("document.querySelector('footer .coastal-summary').getAttribute('aria-expanded')==='true' && document.querySelectorAll('.photo-credits a').length===5"),"visible source credits");
     await metrics(1440,900);await ev("document.querySelector('.resources').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("desktop-resources");
     assert(await ev("document.querySelector('meta[name=robots]').content.includes('noindex')"));
+    assert(await ev("document.querySelector('footer .disclosure').textContent.includes('ST46588') && !document.querySelector('#privacy').textContent.includes('GitHub Pages') && !document.querySelector('#privacy').textContent.includes('Logo and portrait') && document.querySelector('#privacy').textContent.includes('personalized quote')"));
     assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
-    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
+    console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,desktopQuote,mobileQuote,narrowQuote,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,visitorActionsVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
   } finally {
     if(ws)ws.close();
     child.kill();

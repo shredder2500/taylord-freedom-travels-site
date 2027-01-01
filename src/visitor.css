@@ -1,0 +1,46 @@
+/* Visitor actions: one accessible main action per trip, separate favorite, compact inquiry. */
+.MuiCard-root.destination{position:relative;isolation:isolate}
+.destination .MuiButton-root.card-open{position:static}
+.destination .MuiButton-root.card-open::after{content:"";position:absolute;inset:0;z-index:1;border-radius:10px}
+.destination .MuiButton-root.card-open:hover::after{cursor:pointer}
+.destination .MuiButton-root.card-open.Mui-focusVisible::after,.destination .MuiButton-root.card-open:focus-visible::after{outline:3px solid var(--accent);outline-offset:4px}
+.destination .MuiIconButton-root.save{z-index:2}
+.saved-actions .MuiButton-root.text-link.Mui-disabled{color:#78898a;opacity:.75;cursor:default}
+.quote-email-fallback.MuiButton-root.text-link{min-height:44px;display:inline-flex;align-items:center}
+.closing .quote-email-fallback.MuiButton-root.text-link{color:white;margin-left:12px}
+.detail-quote{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 15px}
+.detail-quote .MuiButton-root.primary{min-height:48px}
+.dialog-close-bar{position:sticky;top:0;height:0;display:flex;justify-content:flex-end;z-index:10;pointer-events:none}
+.coastal-dialog .dialog-close-bar .MuiIconButton-root.close{position:relative;right:-6px;top:0;background:var(--bg);box-shadow:0 1px 5px #244c5222;pointer-events:auto}
+.coastal-dialog .dialog-close-bar .MuiIconButton-root.close:hover{background:var(--soft)}
+#planner.coastal-dialog .eyebrow{margin-bottom:9px}
+#planner.coastal-dialog h2{font-size:clamp(1.7rem,3.6vw,2.4rem);margin-bottom:10px;line-height:1.18;letter-spacing:-.025em}
+#planner.coastal-dialog > p:not(.eyebrow){margin:8px 0;font-size:.91rem;line-height:1.55}
+#trip-form{margin-top:18px}
+#trip-form .field{margin-bottom:12px}
+#trip-form .field-control.MuiTextField-root{margin-top:5px}
+#trip-form .field label{font-size:.85rem}
+#trip-form .form-row--essential{grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:12px}
+#trip-form .form-row--contact{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#trip-form .quote-more.MuiAccordion-root{padding:0;margin:3px 0 0!important;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#trip-form .quote-more .coastal-summary.MuiAccordionSummary-root{font-size:.89rem;font-weight:650;min-height:48px;color:var(--ink)}
+#trip-form .quote-more .coastal-summary::after{content:"+";margin-left:auto;font-size:1.2rem}
+#trip-form .quote-more .coastal-summary.Mui-expanded::after{content:"−"}
+#trip-form .quote-more .coastal-details{padding:12px 0 2px}
+#trip-form .form-privacy{margin:12px 0;font-size:.79rem;line-height:1.5;padding:10px 12px}
+#trip-form button[type=submit]{min-height:48px}
+@media(max-width:560px){
+  #planner.coastal-dialog{padding:18px 20px 20px}
+  #planner.coastal-dialog .eyebrow{margin-right:40px;margin-bottom:8px}
+  #planner.coastal-dialog h2{font-size:1.65rem;margin-bottom:8px;padding-right:34px}
+  #planner.coastal-dialog > p:not(.eyebrow){font-size:.86rem;margin:6px 0;line-height:1.45}
+  #trip-form{margin-top:12px}
+  #trip-form .field{margin-bottom:10px}
+  #trip-form .field label{font-size:.8rem}
+  #trip-form .field-control .MuiInputBase-input:not([aria-hidden="true"]){font-size:.92rem;min-height:44px;padding:10px 11px}
+  #trip-form .field-control .MuiNativeSelect-select:not([aria-hidden="true"]){padding:10px 29px 10px 11px}
+  #trip-form .field-control .MuiInputBase-multiline .MuiInputBase-input:not([aria-hidden="true"]){min-height:0;padding:0}
+  #trip-form .form-row--essential,#trip-form .form-row--contact{gap:8px}
+  #trip-form .form-privacy{font-size:.76rem;padding:8px 10px;margin:10px 0}
+  #trip-form button[type=submit]{width:100%;padding:11px 18px}
+}
