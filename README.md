@@ -41,3 +41,7 @@ Set QA_OUTPUT to an optional local screenshot directory. Browser evidence is not
 ## Future resource links
 
 Set confirmed HTTPS URLs in src/site-config.js for the inquiry form, cruise guide, and the AmaWaterways and The Ritz-Carlton Yacht Collection informational links. Null leaves resource cards labeled Link coming soon and the quote workflow uses an email draft. When the owner supplies a verified HTTPS inquiry form, the primary quote action opens that form directly, with an explicit email-draft alternative. No placeholder link opens an unverified site.
+
+## Production release
+
+See PRODUCTION-RELEASE.md for the non-deploying preflight, private receipt format, launch gate and rollback. The preview remains noindex until explicitly approved for release.
