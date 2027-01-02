@@ -1,6 +1,6 @@
 import React, {useId} from "react";
 import {Accordion, AccordionSummary, AccordionDetails, Button, Card} from "@mui/material";
-import { siteLinks, socialLinks, verifiedHttps } from "./site-config.js";
+import { siteLinks, socialLinks, verifiedHttps, testimonialEmail } from "./site-config.js";
 import { QuoteAction } from "./quote-action.jsx";
 
 function Disclosure({title, children, defaultExpanded}) {
@@ -53,7 +53,11 @@ function ResourceCard({ title, description, label, url, category, resourceKey })
 
 export function Resources({onPlan} = {}) {return (
 <section className="planning-guide resources" aria-labelledby="resources-title"><p className="eyebrow">Planning resources</p><h2 id="resources-title">Know before you go.</h2><p className="guide-intro">Check current official requirements for your citizenship and destination before booking.</p><div className="resource-links"><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/checklist.html" target="_blank" rel="noopener noreferrer">U.S. travel-document and destination checklist</a><a className="text-link" href="https://travel.state.gov/en/international-travel/planning/guidance/insurance.html" target="_blank" rel="noopener noreferrer">U.S. State Department travel-insurance guidance</a></div>{verifiedHttps(siteLinks.cruiseGuide) && <div className="resource-grid"><ResourceCard resourceKey="cruiseGuide" category="All cruise types" title="Cruise planning guide" description="Tips for choosing your cruise, cabin and itinerary." label="Open cruise guide" url={siteLinks.cruiseGuide}/></div>}
-{[siteLinks.alaskaInquiryForm,siteLinks.hawaiiInquiryForm].some(verifiedHttps)&&<div className="destination-interests"><h3>Thinking about Alaska or Hawaii?</h3><p>Tell Dalena what you're interested in so she can help you plan.</p><div className="resource-links">{verifiedHttps(siteLinks.alaskaInquiryForm)&&<a data-destination="alaska" className="text-link" href={siteLinks.alaskaInquiryForm} target="_blank" rel="noopener noreferrer">Plan an Alaska vacation</a>}{verifiedHttps(siteLinks.hawaiiInquiryForm)&&<a data-destination="hawaii" className="text-link" href={siteLinks.hawaiiInquiryForm} target="_blank" rel="noopener noreferrer">Plan a Hawaii vacation</a>}</div></div>}</section>
+</section>
+);}
+
+export function Testimonials() {const form=verifiedHttps(siteLinks.testimonialForm);return (
+<section className="testimonials" id="testimonials" aria-labelledby="testimonials-title"><div><p className="eyebrow">Traveler experiences</p><h2 id="testimonials-title">Share your experience.</h2><p>Have you planned a trip with Dalena? Tell her about your experience. If you would like your testimonial considered for publication, let her know what name you authorize and whether you give permission to share it. Please omit payment, passport or medical details.</p></div><div className="testimonial-action"><Button component="a" className="primary" data-testimonial href={form||testimonialEmail} {...(form?{target:"_blank",rel:"noopener noreferrer"}:{})}>{form?"Share your testimonial":"Email your testimonial"}</Button>{!form&&<p>Opens an email draft for you to review and send.</p>}</div></section>
 );}
 
 export function Closing({onPlan} = {}) {return (
@@ -61,7 +65,7 @@ export function Closing({onPlan} = {}) {return (
 );}
 
 export function PrivacyInformation({showSavedLink=true} = {}) {return (
-<section className="planning-guide privacy-information" aria-labelledby="privacy"><h2 id="privacy" tabIndex={-1}>About your information</h2><p>This website saves your selected travel styles in your browser. Remove an idea by selecting its heart again in {showSavedLink ? <a href="#discover">Saved ideas</a> : "Saved ideas"}. You can also clear this site’s saved browser data.</p><p>Online inquiry forms open on myatlasgo.com, an external service with its own information practices. No inquiry is submitted by this website itself. You can <a href="mailto:dalena@taylordfreedomtravels.com">email Dalena</a> or <a href="tel:+16562253636">call (656) 225-3636</a> instead. Please do not include payment details, passport numbers or medical information in an inquiry.</p></section>
+<section className="planning-guide privacy-information" aria-labelledby="privacy"><h2 id="privacy" tabIndex={-1}>About your information</h2><p>This website saves your selected travel ideas in your browser. Remove an idea by selecting its heart again in {showSavedLink ? <a href="#discover">Saved ideas</a> : "Saved ideas"}. You can also clear this site’s saved browser data.</p><p>Online inquiry forms open on myatlasgo.com, an external service with its own information practices. No inquiry is submitted by this website itself. You can <a href="mailto:dalena@taylordfreedomtravels.com">email Dalena</a> or <a href="tel:+16562253636">call (656) 225-3636</a> instead. Please do not include payment details, passport numbers or medical information in an inquiry.</p></section>
 );}
 
 export function Footer({siteRoot="./"} = {}) {return (
