@@ -21,6 +21,10 @@
   color:white;background:#ffffff20;text-decoration:underline;text-underline-offset:4px
 }
 
+/* Selected feedback must survive browsers' sticky :hover after a real touch. */
+.discovery-actions .MuiButton-root.shortlist-filter[aria-pressed="true"]{
+  background:var(--soft);border-color:var(--ink)
+}
 /* Unselected and saved hearts keep their semantic state when hovered or pressed. */
 @media(hover:hover) and (pointer:fine){
   .destination .MuiIconButton-root.save[aria-pressed="false"]:hover span,
@@ -86,3 +90,12 @@
 @media(max-width:560px){#planner.coastal-dialog .dialog-body > p:not(.eyebrow){font-size:.86rem;margin:6px 0;line-height:1.45}.coastal-dialog .dialog-body{padding:3px;scrollbar-gutter:auto}}
 @media(max-width:360px){#trip-form .form-row--contact{grid-template-columns:1fr;gap:0}}
 .field-control .MuiOutlinedInput-root:not(.Mui-error):not(.Mui-focused) .MuiOutlinedInput-notchedOutline{border-color:#718f94}
+
+/* Focus rings stay inside the scrollable modal: full-width primary controls
+   use a white inset ring, while other button outlines touch their own edge. */
+.coastal-dialog .dialog-body .MuiButton-root:focus-visible,
+.coastal-dialog .dialog-body .MuiButton-root.Mui-focusVisible{outline-offset:0}
+.coastal-dialog .dialog-body .MuiButton-root.primary:focus-visible,
+.coastal-dialog .dialog-body .MuiButton-root.primary.Mui-focusVisible{
+  outline-color:white;outline-offset:-5px
+}

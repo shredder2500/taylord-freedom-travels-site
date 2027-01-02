@@ -253,9 +253,9 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
       <Field label="Destination (optional)" {...formProps("destination")} inputRef={destinationRef} placeholder="Leave blank for ideas" maxLength={200} />
       <div className="form-row form-row--essential"><Field label="When?" {...formProps("when")} options={["Flexible","Next 3 months","3-6 months","6-12 months","More than a year"]}/><Field label="Travelers" {...formProps("travelers")} type="number" min={1} required inputRef={travelersRef} error={Boolean(errors.travelers)} helperText={errors.travelers}/></div>
       <div className="form-row form-row--contact"><Field label="Name (optional)" {...formProps("name")} autoComplete="name" maxLength={120}/><Field label="Email (optional)" {...formProps("email")} type="email" autoComplete="email" maxLength={150}/></div>
-      <Accordion expanded={moreDetails} onChange={(_,expanded)=>setMoreDetails(expanded)} disableGutters elevation={0} slotProps={{transition:{unmountOnExit:true}}} className="coastal-accordion quote-more">
+      <Accordion expanded={moreDetails} onChange={(_,expanded)=>setMoreDetails(expanded)} disableGutters elevation={0} slotProps={{transition:{unmountOnExit:true,timeout:0}}} className="coastal-accordion quote-more">
         <AccordionSummary id="quote-more-summary" aria-controls="quote-more-content" className="coastal-summary">Add more details (optional)</AccordionSummary>
-        <AccordionDetails className="coastal-details">
+        <AccordionDetails className="coastal-details" inert={!moreDetails}>
           <Field label="Occasion (optional)" {...formProps("occasion")} placeholder="Anniversary, honeymoon, or simply a getaway" maxLength={160} />
           <div className="form-row"><Field label="Approximate trip length" {...formProps("length")} options={["Not sure yet","3-5 nights","6-8 nights","9-14 nights","15+ nights"]}/><Field label="Departure airport or port (optional)" {...formProps("departure")} placeholder="e.g. XNA or Miami" maxLength={120}/></div>
           <Field label="Specific dates or preferred month (optional)" {...formProps("dates")} placeholder="Approximate dates and flexibility" maxLength={120}/>
@@ -279,6 +279,26 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
       </div>
     </div>
   </>;
+}
+// MUI's focus sentinels remain enabled. Repair only the two Tab boundaries
+// so a keyboard visitor never lands on an invisible sentinel.
+function wrapDialogTab(event) {
+  if (event.key !== "Tab" || event.defaultPrevented) return;
+  const controls = [...event.currentTarget.querySelectorAll('a[href],button,input:not([type="hidden"]),select,textarea,[tabindex]')]
+    .filter(control => control instanceof HTMLElement && control.tabIndex >= 0 &&
+      !control.matches(":disabled,[aria-disabled=true]") &&
+      !control.closest("[hidden],[aria-hidden=true],[inert]") &&
+      control.getClientRects().length > 0 && getComputedStyle(control).visibility === "visible");
+  // Keep native/MUI ordering if a future control introduces non-default tab order.
+  if (!controls.length || controls.some(control => control.tabIndex > 0)) return;
+  const first = controls[0], last = controls[controls.length - 1], active = document.activeElement;
+  if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 function App() {
   const [saved, setSaved] = useState(initialSaved);
@@ -370,7 +390,7 @@ function App() {
     </main>
     <Footer siteRoot={siteRoot}/>
     <Dialog open={Boolean(modal)} onClose={close} maxWidth={false} scroll="paper" disableRestoreFocus transitionDuration={0} onTransitionExited={restoreOpenerFocus} aria-labelledby={titleId}
-      slotProps={{paper:{id:modal?.type || "site-dialog",className:"coastal-dialog"},backdrop:{className:"coastal-backdrop"}}}>
+      slotProps={{paper:{id:modal?.type || "site-dialog",className:"coastal-dialog",onKeyDown:wrapDialogTab},backdrop:{className:"coastal-backdrop"}}}>
       {modal && <>
         <span id="dialog-status" className="sr-status" role="status" aria-live="polite" aria-atomic="true">{notice}</span>
         <div className="dialog-toolbar"><IconButton type="button" className="close" aria-label={modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton></div>
