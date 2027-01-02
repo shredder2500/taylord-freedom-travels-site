@@ -328,6 +328,7 @@ function App() {
   }
   function open(next, event) {
     if (!modal) {restoreFocus.current = false;opener.current = event?.currentTarget || document.activeElement;}
+    setNotice("");
     setModal(next);
   }
   function openPlanner(event, id = null) {
@@ -335,7 +336,7 @@ function App() {
     setFields(prev => ({...prev, style: id ? trips[id].style : "Open to ideas"}));
     open({type:"planner"}, event);
   }
-  const close = () => {restoreFocus.current = true;setModal(null);};
+  const close = () => {restoreFocus.current = true;setNotice("");setModal(null);};
   useLayoutEffect(() => {
     if (modal) {const frame = requestAnimationFrame(() => titleRef.current?.focus());return () => cancelAnimationFrame(frame);}
   }, [modal]);
@@ -364,12 +365,13 @@ function App() {
     <Dialog open={Boolean(modal)} onClose={close} maxWidth={false} scroll="paper" disableRestoreFocus transitionDuration={0} onTransitionExited={restoreOpenerFocus} aria-labelledby={titleId}
       slotProps={{paper:{id:modal?.type || "site-dialog",className:"coastal-dialog"},backdrop:{className:"coastal-backdrop"}}}>
       {modal && <>
+        <span id="dialog-status" className="sr-status" role="status" aria-live="polite" aria-atomic="true">{notice}</span>
         <div className="dialog-close-bar"><IconButton type="button" className="close" aria-label={modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton></div>
         {modal.type === "comparison" ? <Comparison titleRef={titleRef} saved={saved} onPlan={id=>openPlanner(null,id)}/>
           : <Planner titleRef={titleRef} fields={fields} setFields={setFields} result={result} setResult={setResult} saved={saved} announce={announce}/>}
       </>}
     </Dialog>
-    <span id="site-status" className="sr-status" role="status" aria-live="polite" aria-atomic="true">{notice}</span>
+    <span id="site-status" className="sr-status" role="status" aria-live="polite" aria-atomic="true">{modal ? "" : notice}</span>
     <Snackbar key={notice} open={Boolean(notice)} message={notice} slotProps={{content:{role:"presentation","aria-hidden":"true"}}} autoHideDuration={3200} onClose={(_,reason)=>{if(reason!=="clickaway")setNotice("");}} anchorOrigin={{vertical:"bottom",horizontal:"center"}} className="coastal-snackbar"/>
   </>;
 }
