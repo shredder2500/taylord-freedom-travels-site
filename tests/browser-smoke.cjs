@@ -26,7 +26,7 @@ async function serve() {
     const pathname=decodeURIComponent(url.pathname); if(!pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}
     let rel=pathname.slice(prefix.length); if(!rel||rel.endsWith("/"))rel+="index.html";
     const file=path.resolve(root,rel);
-    if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {res.writeHead(404);res.end();return;}
+    if (!file.startsWith(root+path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {res.writeHead(404,{"Content-Type":"text/html; charset=utf-8"});const fallback=path.resolve(root,"404.html");if(fs.existsSync(fallback))fs.createReadStream(fallback).pipe(res);else res.end();return;}
     res.writeHead(200,{"Content-Type":types[path.extname(file)]||"application/octet-stream"});fs.createReadStream(file).pipe(res);
   });
   await new Promise(r=>server.listen(0,"127.0.0.1",r));
@@ -337,7 +337,9 @@ async function serve() {
     await ev("window.scrollTo({top:0,behavior:\"instant\"})");await sleep(150);await shot("mobile-home");
     assert(await ev("document.querySelector('footer .footer-top > a.text-link').getBoundingClientRect().height>=44 && [...document.querySelectorAll('footer .footer-contact a')].every(a=>a.getBoundingClientRect().height>=44) && !/maximum-scale|user-scalable/i.test(document.querySelector('meta[name=viewport]').content)"));
     await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});assert(await ev("getComputedStyle(document.documentElement).scrollBehavior==='auto' && parseFloat(getComputedStyle(document.querySelector('.primary')).transitionDuration)===0"));await call("Emulation.setEmulatedMedia",{features:[]});
-    await click(".menu");assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"true");
+    const menuClosedGlyph=await ev("document.querySelector('.menu span').textContent");
+    await click(".menu");assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"true");assert.notEqual(await ev("document.querySelector('.menu span').textContent"),menuClosedGlyph);
+    await pointer("header .brand");await until(()=>ev("location.hash==='#home' && document.querySelector('.menu').getAttribute('aria-expanded')==='false'"),"brand closes mobile nav");await click(".menu");
     await click('nav a[href="#discover"]');assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"false");
     await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);await shot("mobile-categories");
     await pointer('[data-id="couples"] h3');await serviceReady("couples");await shot("service-couples-mobile");await click(detailEmail);assert.equal(await ev("document.querySelector('#trip-form').elements.style.value"),"Couples’ escape");await shot("mobile-planner");
@@ -345,14 +347,15 @@ async function serve() {
     const mobileQuote=await quoteMetrics();assert(mobileQuote.formHeight<760);assert(mobileQuote.submitBottom<=844);assert.equal(mobileQuote.moreExpanded,"false");
     await shot("mobile-planner");
     await click("#quote-more-summary");await until(()=>ev("Boolean(document.querySelector('#quote-budget'))"),"mobile extra details expand");
-    await until(()=>ev("(()=>{const p=document.querySelector('#planner');return p.scrollHeight-p.clientHeight>100&&document.querySelector('#quote-more-summary').getAttribute('aria-expanded')==='true'})()"),"optional details finish expanding to scrollable height");
+    await until(()=>ev("(()=>{const p=document.querySelector('#planner .dialog-body');return p.scrollHeight-p.clientHeight>100&&document.querySelector('#quote-more-summary').getAttribute('aria-expanded')==='true'})()"),"optional details finish expanding to scrollable height");
     await until(async()=>{
-      await ev("document.querySelector('#planner').scrollTop=document.querySelector('#planner').scrollHeight");
+      await ev("document.querySelector('#planner .dialog-body').scrollTop=document.querySelector('#planner .dialog-body').scrollHeight");
       await sleep(100);
-      return ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),c=document.querySelector('#planner .close').getBoundingClientRect();return c.top>=p.top&&c.bottom<=p.bottom&&c.height>=44&&document.querySelector('#planner').scrollTop>50})()");
+      return ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),c=document.querySelector('#planner .close').getBoundingClientRect(),b=document.querySelector('#planner .dialog-body').getBoundingClientRect();return c.top>=p.top&&c.bottom<=b.top&&c.height>=44&&document.querySelector('#planner .dialog-body').scrollTop>50})()");
     },"scrolled dialog close remains inside paper");
-    assert(await ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),c=document.querySelector('#planner .close').getBoundingClientRect();return c.top>=p.top&&c.bottom<=p.bottom&&c.height>=44&&document.querySelector('#planner').scrollTop>50})()"));
-    assert(await ev("[...document.querySelectorAll('#trip-form input:not([type=checkbox]):not([type=hidden]), #trip-form select, #trip-form textarea:not([aria-hidden=true])')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=16) && document.querySelector('#trip-form input[type=email]').spellcheck===false && document.querySelector('#trip-form input[type=email]').autocomplete==='email' && document.querySelector('#trip-form input[name=name]').autocomplete==='name' && document.querySelector('#trip-form input[name=destination]').autocomplete==='off' && getComputedStyle(document.querySelector('#planner')).overscrollBehaviorY==='contain' && getComputedStyle(document.documentElement).overscrollBehaviorY==='auto'"));
+    assert(await ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),c=document.querySelector('#planner .close').getBoundingClientRect(),b=document.querySelector('#planner .dialog-body').getBoundingClientRect();return c.top>=p.top&&c.bottom<=b.top&&c.height>=44&&document.querySelector('#planner .dialog-body').scrollTop>50})()"));
+    assert(await ev("[...document.querySelectorAll('#trip-form input:not([type=checkbox]):not([type=hidden]), #trip-form select, #trip-form textarea:not([aria-hidden=true])')].every(e=>parseFloat(getComputedStyle(e).fontSize)>=16) && document.querySelector('#trip-form input[type=email]').spellcheck===false && document.querySelector('#trip-form input[type=email]').autocomplete==='email' && document.querySelector('#trip-form input[name=name]').autocomplete==='name' && document.querySelector('#trip-form input[name=destination]').autocomplete==='off' && getComputedStyle(document.querySelector('#planner .dialog-body')).overscrollBehaviorY==='contain' && getComputedStyle(document.documentElement).overscrollBehaviorY==='auto'"));
+    assert(await ev("document.querySelector('#trip-form .check-label').getBoundingClientRect().height>=44"));
     await shot("mobile-planner-sticky-close");
     await pointer("#planner .close",false);await until(()=>ev("!document.querySelector('[role=dialog]')"),"scrolled close is clickable");await backHome();
     await click(heroEmail);await until(()=>ev("document.querySelector('#trip-form').elements.style.value==='Open to ideas'"),"mobile quote defaults to ideas");
@@ -363,6 +366,9 @@ async function serve() {
     await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});await tap('[data-id="ocean"] .card-photo img','[data-detail="ocean"]');await serviceReady("ocean");await shot("service-ocean-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='true'"),"narrow service heart saves");await shot("service-ocean-saved-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='false'"),"narrow service heart removes");await tap(".service-breadcrumb a");await ready();await call("Emulation.setTouchEmulationEnabled",{enabled:false});
     await click(heroEmail);await until(()=>ev("Boolean(document.querySelector('#planner'))"),"narrow quote opens");
     const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");
+    await pointer("#quote-more-summary");await until(()=>ev("Boolean(document.querySelector('#quote-priorities'))"),"narrow extra fields");
+    await ev("document.querySelector('#quote-style').focus()");
+    const narrowFocused=[];for(let i=0;i<15;i++){await press("Tab","Tab",9);const focus=await ev("(()=>{const a=document.activeElement,b=document.querySelector('#planner .dialog-body'),r=a.getBoundingClientRect(),v=b.getBoundingClientRect();return {id:a.id,name:a.name,inside:a.closest('.dialog-toolbar')!==null||((r.top+r.bottom)/2>=v.top-1&&(r.top+r.bottom)/2<=v.bottom+1),hittable:(()=>{const hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return a===hit||a.contains(hit)||a.closest('label')?.contains(hit)})(),label:a.tagName}})()");assert(focus.inside&&focus.hittable,JSON.stringify(focus));narrowFocused.push(focus.name||focus.id)}assert(narrowFocused.includes("priorities"));await pointer("#quote-more-summary");
     await pointer("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"narrow draft reachable with real pointer");await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"narrow quote closes");
     // Wait for the closing transition and restored opener before changing viewport.
     await until(()=>ev("document.activeElement.matches("+JSON.stringify(heroEmail)+")"),"narrow quote focus restored to opener");
@@ -462,6 +468,16 @@ async function serve() {
     await metrics(320,720,true);await call("Page.navigate",{url});await pageReady();await tap(privacyLink);await privacyReady();assert(await ev("document.documentElement.scrollWidth<=320"));await shot("narrow-privacy");
     await call("Emulation.setTouchEmulationEnabled",{enabled:false});await metrics(1440,900);
     await call("Page.navigate",{url:routeURLs[2]});await pageReady();await ev("document.querySelector("+JSON.stringify(privacyLink)+").focus()");await press("Enter","Enter",13);await privacyReady();await shot("desktop-privacy");
+    // Privacy link opens the actual saved-only view with native history and keyboard.
+    await call("Page.navigate",{url});await ready();await ev("localStorage.clear()");await call("Page.reload");await ready();
+    await pointer('[data-id="europe"] .save');await pointer("footer a[href$='#privacy']");await privacyReady();
+    await pointer(".privacy-information a[href='#saved-ideas']");await until(()=>ev("location.hash==='#saved-ideas' && document.querySelector('.destinations').dataset.filter==='saved' && document.querySelector('.destination:not([hidden])').dataset.id==='europe' && document.querySelectorAll('.destination:not([hidden])').length===1"),"privacy opens actual saved ideas");
+    const savedHistory=await call("Page.getNavigationHistory");await call("Page.navigateToHistoryEntry",{entryId:savedHistory.entries[savedHistory.currentIndex-1].id});await privacyReady();assert(await ev("document.querySelector('.destinations').dataset.filter==='all'"));
+    await call("Page.navigate",{url:url+"#saved-ideas"});await until(()=>ev("document.querySelector('.destinations').dataset.filter==='saved' && document.querySelector('#saved-count').textContent==='1'"),"direct saved fragment");
+    await pointer('[data-id="europe"] .save');await until(()=>ev("Boolean(document.querySelector('.shortlist-empty')) && document.querySelector('#saved-count').textContent==='0'"),"empty saved view");
+    await pointer("footer a[href$='#privacy']");await privacyReady();await ev("document.querySelector("+JSON.stringify(".privacy-information a[href='#saved-ideas']") + ").focus()");await press("Enter","Enter",13);
+    await until(()=>ev("location.hash==='#saved-ideas' && Boolean(document.querySelector('.shortlist-empty'))"),"keyboard privacy saved view empty");
+    await pointer(".shortlist-empty button");await until(()=>ev("document.querySelector('.destinations').dataset.filter==='all' && document.querySelectorAll('.destination:not([hidden])').length===8"),"browse all after saved fragment");
     // Shared quote action spacing must hold for every actual placement, including
     // a wrapping fallback row, mobile menu and the comparison dialog.
     const quoteSpacing=[];
@@ -487,6 +503,7 @@ async function serve() {
           await pointer('[data-id="ocean"] .save');await pointer('[data-id="river"] .save');await click("[data-compare]");
           await until(()=>ev("document.querySelectorAll('#comparison .comparison-card').length===2"),"comparison for quote spacing");
           quoteSpacing.push({width,route:"comparison",pairs:await measurePairs("#comparison",[inquiryFor("ocean"),inquiryFor("river")].filter(Boolean).length)});
+          if(width===320){await ev("document.querySelector('#compare-title').focus()");const reached=new Set();for(let i=0;i<7;i++){await press("Tab","Tab",9);const v=await ev("(()=>{const a=document.activeElement,r=a.getBoundingClientRect(),b=document.querySelector('#comparison .dialog-body').getBoundingClientRect(),hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return {inside:!!a.closest('#comparison')&&(!!a.closest('.dialog-toolbar')||((r.top+r.bottom)/2>=b.top-1&&(r.top+r.bottom)/2<=b.bottom+1)),hittable:a===hit||a.contains(hit),name:a.getAttribute('aria-label')||a.textContent}})()");assert(v.inside&&v.hittable,JSON.stringify(v));reached.add(v.name)}assert(reached.size>=3,"narrow comparison keyboard reaches close and both action types");}
           await pointer("#comparison .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"close comparison");
           await ev("localStorage.clear()");
         }
@@ -505,6 +522,44 @@ async function serve() {
     }
     await call("Emulation.setScriptExecutionDisabled",{value:false});
     console.log(JSON.stringify({internalLinkAudit:{renderedRoutes,uniqueTargets:[...internalTargets],privacyDirectReloadPointerTouchKeyboardBackAndStaticVerified:true}}));
+    // Real pointer hover/pressed and keyboard focus audit on every dark CTA.
+    const rgb=c=>c.match(/[\d.]+/g).slice(0,3).map(Number);
+    const luminance=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+    const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
+    const inspectStyle=sel=>ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),s=getComputedStyle(e),k=e.firstElementChild&&getComputedStyle(e.firstElementChild);return {background:s.backgroundColor,color:s.color,outlineColor:s.outlineColor,outlineWidth:s.outlineWidth,outlineStyle:s.outlineStyle,border:s.borderColor,decoration:s.textDecorationLine,thickness:s.textDecorationThickness,transform:s.transform,boxShadow:s.boxShadow,child:k?{background:k.backgroundColor,color:k.color,boxShadow:k.boxShadow}:null,hover:e.matches(':hover'),active:e.matches(':active'),focus:e.matches(':focus-visible'),parent:e.closest('.closing,.service-next')?getComputedStyle(e.closest('.closing,.service-next')).backgroundColor:null}})()");
+    const changed=(a,b)=>["background","color","border","decoration","thickness","transform","boxShadow","child"].some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));
+    const hoverTarget=async sel=>{await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2});await sleep(220);const before=await inspectStyle(sel);const r=await ev("(()=>{const r=document.querySelector("+JSON.stringify(sel)+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:r.x,y:r.y});await sleep(220);const hover=await inspectStyle(sel);assert(hover.hover,"actual hovered "+sel);return {before,hover,r}};
+    const pressTarget=async(sel,r)=>{await call("Input.dispatchMouseEvent",{type:"mousePressed",x:r.x,y:r.y,button:"left",clickCount:1});await sleep(100);const active=await inspectStyle(sel);await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2,buttons:1});await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:2,y:2,button:"left",clickCount:1});assert(active.active,"pressed "+sel);return active};
+    const matrix=[];
+    await metrics(1440,900);
+    for(const routeURL of routeURLs){
+      await call("Page.navigate",{url:routeURL});await pageReady();const scope=routeURL===url?".closing":".service-next";
+      const selector=scope+" .primary",a=await hoverTarget(selector);assert(changed(a.before,a.hover)&&contrast(a.hover.color,a.hover.background)>=4.5,JSON.stringify(a));
+      const active=await pressTarget(selector,a.r);assert(contrast(active.color,active.background)>=4.5,JSON.stringify(active));
+      for(const target of [selector,scope+" .quote-email-fallback"]){await press("Tab","Tab",9);await ev("document.querySelector("+JSON.stringify(target)+").focus()");const f=await inspectStyle(target);assert(f.focus&&f.outlineStyle==="solid"&&parseFloat(f.outlineWidth)>=3&&contrast(f.outlineColor,f.parent)>=3,JSON.stringify(f));}
+      const fallback=await hoverTarget(scope+" .quote-email-fallback");assert(changed(fallback.before,fallback.hover)&&contrast(fallback.hover.color,fallback.hover.parent)>=4.5,JSON.stringify(fallback));
+      matrix.push({route:routeURL,primaryHover:contrast(a.hover.color,a.hover.background),primaryPressed:contrast(active.color,active.background)});
+    }
+    await call("Page.navigate",{url});await ready();
+    for(const sel of ['[data-id="ocean"] .save','.guide-faq .coastal-summary','.shortlist-filter','.hero-actions .quote-email-fallback','.contact-links a', 'footer .footer-top > a.text-link']){
+      const action=await hoverTarget(sel);assert(changed(action.before,action.hover),"visible hover feedback "+sel);if(sel.includes(".save")||sel.includes("summary")||sel.includes("shortlist")){const active=await pressTarget(sel,action.r);assert(changed(action.hover,active),"pressed feedback "+sel);}
+    }
+    await pointer(".shortlist-filter");assert(await ev("document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==='true'"));
+    const selected=await hoverTarget(".shortlist-filter");assert(selected.before.background!=="rgba(0, 0, 0, 0)"&&selected.hover.background!=="rgba(0, 0, 0, 0)"&&changed(selected.before,selected.hover),"selected filter keeps visible background while hovered");await pointer(".shortlist-filter");
+    await pointer('[data-id="ocean"] .save');const heart=await hoverTarget('[data-id="ocean"] .save');assert(heart.before.child.background!==heart.hover.child.background,"selected heart has separate hover state");await pointer('[data-id="ocean"] .save');
+    await pointer(".hero-actions .quote-email-fallback");await until(()=>ev("Boolean(document.querySelector('#planner'))"),"interaction form open");const border=await ev("getComputedStyle(document.querySelector('#planner .MuiOutlinedInput-notchedOutline')).borderColor");assert(contrast(border,"rgb(255,255,255)")>=3&&contrast(border,"rgb(255,248,243)")>=3,"input border contrast");await pointer("#planner .close");
+    console.log("Dark CTA interaction contrast: "+JSON.stringify(matrix));
+    // Deliberate missing path is still HTTP404; branded recovery never pretends success.
+    const unknown=new URL("not-a-real-page/deep/",url).href,missing=await fetch(unknown),missingHtml=await missing.text();
+    assert.equal(missing.status,404);assert(missingHtml.includes("Page not found")&&missingHtml.includes('noindex, nofollow')&&missingHtml.includes('id="recovery-home"'));
+    const homeHref=missingHtml.match(/id="recovery-home" href="([^"]+)"/)?.[1];assert(homeHref);
+    if(new URL(homeHref,unknown).href===url){
+      await call("Page.navigate",{url:unknown});await until(()=>ev("document.readyState==='complete' && Boolean(document.querySelector('#recovery-home'))"),"branded 404 loaded");
+      assert(await ev("document.querySelector('#recovery-home').href=== "+JSON.stringify(url)+" && document.querySelector('h1').textContent.includes('back on course')"));
+      await pointer("#recovery-home");await pageReady();assert.equal(await ev("location.href"),url);
+      // This one explicit audited 404 is expected; do not permit any other failed resource.
+      const expected404=badResponses.indexOf(unknown+" 404");assert(expected404>=0,"browser actually received expected HTTP404");badResponses.splice(expected404,1);
+    }else assert(!process.argv[2] && new URL(url).pathname==="/" && homeHref==="/taylord-freedom-travels-site/","unexpected recovery destination");
     assert.deepEqual(exceptions,[]);assert.deepEqual(badResponses,[]);
     console.log(JSON.stringify({url,desktop,mobile,desktopCategoryY,mobileCategoryY,mobileFirstTitleY,desktopQuote,mobileQuote,narrowQuote,narrowWidth:narrow.width,quoteDraftVerified:true,keyboardVerified:true,invalidFieldsRejected:true,openToIdeasVerified:true,contactFallbackVerified:true,serviceRoutesVerified:true,homeBackPersisted,crossTabStorageVerified:true,placeholderLinksSafe:true,photoCreditsVerified:true,editorialLayoutVerified:true,visitorActionsVerified:true,heroPreloadVerified:true,saveFilterCompareShareVerified:true,errors:exceptions,badResponses},null,2));
   } finally {

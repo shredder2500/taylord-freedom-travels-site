@@ -1,0 +1,88 @@
+/* Launch interaction polish: preserve layout, color identity and clear state on both input modes. */
+:root{--press-soft:#cfe5e6;--press-accent:#103653}
+
+/* Dark closing panels use a light button and a high-contrast focus treatment. */
+.closing .MuiButton-root.primary:hover,.service-next .MuiButton-root.primary:hover{
+  background:var(--soft);color:var(--accent-dark)
+}
+.closing .MuiButton-root.primary:active,.service-next .MuiButton-root.primary:active{
+  background:var(--press-soft);color:var(--accent-dark)
+}
+.closing .MuiButton-root:focus-visible,.closing .MuiButton-root.Mui-focusVisible,
+.service-next .MuiButton-root:focus-visible,.service-next .MuiButton-root.Mui-focusVisible{
+  outline:3px solid white;outline-offset:4px
+}
+.closing .quote-email-fallback.MuiButton-root.text-link:hover,
+.service-next .quote-email-fallback.MuiButton-root.text-link:hover{
+  color:white;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px
+}
+.closing .quote-email-fallback.MuiButton-root.text-link:active,
+.service-next .quote-email-fallback.MuiButton-root.text-link:active{
+  color:white;background:#ffffff20;text-decoration:underline;text-underline-offset:4px
+}
+
+/* Unselected and saved hearts keep their semantic state when hovered or pressed. */
+@media(hover:hover) and (pointer:fine){
+  .destination .MuiIconButton-root.save[aria-pressed="false"]:hover span,
+  .service-heading .MuiIconButton-root.service-save[aria-pressed="false"]:hover span{
+    background:var(--soft);color:var(--accent-dark);box-shadow:0 0 0 2px var(--accent)
+  }
+  .destination .MuiIconButton-root.save[aria-pressed="true"]:hover span,
+  .service-heading .MuiIconButton-root.service-save[aria-pressed="true"]:hover span{
+    background:var(--accent-dark);color:white;box-shadow:0 0 0 2px var(--line)
+  }
+  .discovery-actions .MuiButton-root.shortlist-filter:hover{background:var(--soft);border-color:var(--ink)}
+  .discovery-actions .MuiButton-root.shortlist-filter[aria-pressed="true"]:hover{background:var(--press-soft)}
+  .coastal-accordion .MuiAccordionSummary-root.coastal-summary:hover,
+  #trip-form .quote-more .MuiAccordionSummary-root.coastal-summary:hover{background:var(--soft)}
+  .site-header .MuiIconButton-root.menu:hover,.coastal-dialog .MuiIconButton-root.close:hover{background:var(--soft)}
+  .destination:has(.card-open:hover) .card-photo{box-shadow:0 0 0 2px var(--line)}
+  .MuiButton-root.text-link:not(.Mui-disabled):hover,a.text-link:hover,
+  .contact-links a:hover,.footer-contact a:hover,.service-contact a:hover,
+  .privacy-information a:hover,.other-services a:hover,.service-breadcrumb a:hover{
+    text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px
+  }
+  .check-label:has(input:not(:disabled)):hover .MuiCheckbox-root{background:var(--soft)}
+  .field-control .MuiOutlinedInput-root:not(.Mui-disabled):not(.Mui-error):hover .MuiOutlinedInput-notchedOutline{border-color:var(--ink)}
+}
+.destination .MuiIconButton-root.save[aria-pressed="false"]:active span,
+.service-heading .MuiIconButton-root.service-save[aria-pressed="false"]:active span{
+  background:var(--press-soft);box-shadow:0 0 0 2px var(--accent)
+}
+.destination .MuiIconButton-root.save[aria-pressed="true"]:active span,
+.service-heading .MuiIconButton-root.service-save[aria-pressed="true"]:active span{
+  background:var(--press-accent);color:white
+}
+.discover .MuiButton-root.shortlist-filter:active,.discovery-actions .MuiButton-root.shortlist-filter:active,
+.coastal-accordion .MuiAccordionSummary-root.coastal-summary:active,
+#trip-form .quote-more .MuiAccordionSummary-root.coastal-summary:active,
+.site-header .MuiIconButton-root.menu:active,.coastal-dialog .MuiIconButton-root.close:active{
+  background:var(--press-soft)
+}
+.site-header .MuiIconButton-root.menu[aria-expanded="true"]{background:var(--soft)}
+.MuiButton-root.primary:not(.Mui-disabled):active{background:var(--press-accent);color:white}
+.MuiButton-root.secondary:not(.Mui-disabled):active{background:var(--press-soft);color:var(--accent-dark)}
+.MuiButton-root.text-link:not(.Mui-disabled):active,a.text-link:active,
+.contact-links a:active,.footer-contact a:active,.service-contact a:active,
+.privacy-information a:active,.other-services a:active,.service-breadcrumb a:active{
+  text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px
+}
+.site-header .MuiButton-root.nav-cta:active{background:var(--press-soft);color:var(--accent-dark)}
+.closing .MuiButton-root.primary:not(.Mui-disabled):active,.service-next .MuiButton-root.primary:not(.Mui-disabled):active{
+  background:var(--press-soft);color:var(--accent-dark)
+}
+.check-label.MuiFormControlLabel-root{min-height:44px}
+.check-label:has(input:not(:disabled)):active .MuiCheckbox-root{background:var(--press-soft)}
+.check-label .MuiCheckbox-root.Mui-focusVisible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* The close control owns its own non-scrolling lane; only dialog content scrolls. */
+.coastal-dialog.MuiDialog-paper{display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.coastal-dialog .dialog-toolbar{display:flex;justify-content:flex-end;flex:0 0 auto;min-height:44px;padding:0 4px}
+.coastal-dialog .dialog-toolbar .MuiIconButton-root.close{position:static;width:44px;height:44px}
+.coastal-dialog .dialog-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-block:10px 16px;padding:4px;scrollbar-gutter:stable}
+.coastal-dialog .dialog-body h2,#planner.coastal-dialog .dialog-body h2{padding-right:0}
+.coastal-dialog .dialog-body > p:not(.eyebrow){margin:8px 0;font-size:.91rem;line-height:1.55}
+.coastal-dialog .dialog-body :is(input,select,textarea,button,a,[tabindex]){scroll-margin-block:10px 16px}
+@media(max-width:560px){#planner.coastal-dialog .dialog-body > p:not(.eyebrow){font-size:.86rem;margin:6px 0;line-height:1.45}.coastal-dialog .dialog-body{padding:3px;scrollbar-gutter:auto}}
+@media(max-width:360px){#trip-form .form-row--contact{grid-template-columns:1fr;gap:0}}
+.field-control .MuiOutlinedInput-root:not(.Mui-error):not(.Mui-focused) .MuiOutlinedInput-notchedOutline{border-color:#718f94}
