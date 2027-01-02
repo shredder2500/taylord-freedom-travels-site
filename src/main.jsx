@@ -255,7 +255,7 @@ function Planner({ fields, setFields, result, setResult, saved, titleRef, announ
       <div className="form-row form-row--contact"><Field label="Name (optional)" {...formProps("name")} autoComplete="name" maxLength={120}/><Field label="Email (optional)" {...formProps("email")} type="email" autoComplete="email" maxLength={150}/></div>
       <Accordion expanded={moreDetails} onChange={(_,expanded)=>setMoreDetails(expanded)} disableGutters elevation={0} slotProps={{transition:{unmountOnExit:true,timeout:0}}} className="coastal-accordion quote-more">
         <AccordionSummary id="quote-more-summary" aria-controls="quote-more-content" className="coastal-summary">Add more details (optional)</AccordionSummary>
-        <AccordionDetails className="coastal-details">
+        <AccordionDetails className="coastal-details" inert={!moreDetails}>
           <Field label="Occasion (optional)" {...formProps("occasion")} placeholder="Anniversary, honeymoon, or simply a getaway" maxLength={160} />
           <div className="form-row"><Field label="Approximate trip length" {...formProps("length")} options={["Not sure yet","3-5 nights","6-8 nights","9-14 nights","15+ nights"]}/><Field label="Departure airport or port (optional)" {...formProps("departure")} placeholder="e.g. XNA or Miami" maxLength={120}/></div>
           <Field label="Specific dates or preferred month (optional)" {...formProps("dates")} placeholder="Approximate dates and flexibility" maxLength={120}/>

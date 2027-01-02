@@ -141,6 +141,36 @@ async function serve() {
       await ready();
     };
     const metrics=(width,height,mobile=false)=>call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
+    const plannerFocus=()=>ev("(()=>{const a=document.activeElement,b=document.querySelector('#planner .dialog-body'),r=a.getBoundingClientRect(),v=b.getBoundingClientRect(),hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return {id:a.id,name:a.name,text:a.getAttribute('aria-label')||a.textContent?.trim().slice(0,90),role:a.getAttribute('role')||a.tagName,contained:Boolean(a.closest('#planner')),inside:a.closest('.dialog-toolbar')!==null||((r.top+r.bottom)/2>=v.top-1&&(r.top+r.bottom)/2<=v.bottom+1),hittable:Boolean(a===hit||a.contains(hit)||a.closest('label')?.contains(hit)),rect:[r.top,r.bottom],body:[v.top,v.bottom],scrollTop:b.scrollTop,hitTarget:hit?.id||hit?.getAttribute('aria-label')||hit?.tagName||null}})()");
+    async function rapidOptionalKeyboard(width) {
+      const expectFocus=async(selector,motion,stage)=>{
+        const focus=await plannerFocus();
+        assert(await ev("document.activeElement.matches("+JSON.stringify(selector)+")")&&focus.contained&&focus.inside&&focus.hittable,JSON.stringify({width,motion,stage,...focus}));
+      };
+      for(const motion of ["no-preference","reduce"]){
+        await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:motion}]});
+        await ev("document.querySelector('#quote-more-summary').focus()");
+        await press("Enter","Enter",13);await press("Tab","Tab",9);
+        await expectFocus("#quote-occasion",motion,"immediate open and Tab");
+        await call("Input.insertText",{text:"Keyboard witness"});
+        await ev("document.querySelector('#quote-more-summary').focus()");
+        await press("Enter","Enter",13);await press("Tab","Tab",9);
+        await expectFocus("#trip-form button[type=submit]",motion,"immediate collapse and Tab");
+        await until(()=>ev("!document.querySelector('#quote-occasion')"),"collapsed fields removed");
+        await ev("document.querySelector('#quote-more-summary').focus()");
+        await press("Enter","Enter",13);await press("Tab","Tab",9);
+        await expectFocus("#quote-occasion",motion,"immediate reopen and Tab");
+        assert.equal(await ev("document.querySelector('#quote-occasion').value"),"Keyboard witness");
+        await ev("document.querySelector('#quote-occasion').select()");await press("Backspace","Backspace",8);
+        assert.equal(await ev("document.querySelector('#quote-occasion').value"),"");
+        await ev("document.querySelector('#quote-more-summary').focus()");
+        await press("Enter","Enter",13);await press("Tab","Tab",9,8);
+        await expectFocus("#quote-email",motion,"immediate collapse and Shift+Tab");
+        await until(()=>ev("!document.querySelector('#quote-occasion')"),"collapsed fields removed after reverse Tab");
+        console.log("Rapid optional open/collapse/reopen keyboard, "+width+"px "+motion+": visible forward and reverse targets, preserved then cleared field value.");
+      }
+      await call("Emulation.setEmulatedMedia",{features:[]});
+    }
     const dims=()=>ev("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.destinations')).gridTemplateColumns,overflow:getComputedStyle(document.querySelector('.destinations')).overflowX,cards:[...document.querySelectorAll('.destination:not([hidden])')].map(c=>({title:c.querySelector('h3').textContent,titleSize:parseFloat(getComputedStyle(c.querySelector('h3')).fontSize),tagSize:parseFloat(getComputedStyle(c.querySelector('.card-description')).fontSize),imageHeight:c.querySelector('.card-photo').getBoundingClientRect().height,top:c.getBoundingClientRect().top})),font:getComputedStyle(document.body).fontFamily,loaded:document.fonts.check('700 22px Montserrat'),portrait:document.querySelector('.advisor-portrait img').complete})");
     async function shot(name) {
       const out=process.env.QA_OUTPUT;
@@ -277,7 +307,7 @@ async function serve() {
     await call("Page.reload");await ready();assert.equal(await ev("document.querySelector('[data-id=river] .save').getAttribute('aria-pressed')"),"true");
     await click(heroEmail);await until(()=>ev("document.querySelector('#trip-form').elements.style.value==='Open to ideas'"),"default quote style");
     await until(()=>ev("!document.querySelector('#quote-occasion')"),"optional detail controls collapsed");
-    const desktopQuote=await quoteMetrics();assert(desktopQuote.formHeight<760);await shot("desktop-planner");
+    const desktopQuote=await quoteMetrics();assert(desktopQuote.formHeight<760);await shot("desktop-planner");await rapidOptionalKeyboard(1440);
     await click("#trip-form button[type=submit]");
     await until(()=>ev("!document.querySelector('#trip-result').hidden"),"undecided desktop traveler can preview without destination");
     assert(decodeURIComponent(await ev("document.querySelector('#email-draft').getAttribute('href')")).includes("Open to suggestions"));
@@ -360,14 +390,14 @@ async function serve() {
     assert(await ev("document.querySelector('#trip-form .check-label').getBoundingClientRect().height>=44"));
     await shot("mobile-planner-sticky-close");
     await pointer("#planner .close",false);await until(()=>ev("!document.querySelector('[role=dialog]')"),"scrolled close is clickable");await backHome();
-    await click(heroEmail);await until(()=>ev("document.querySelector('#trip-form').elements.style.value==='Open to ideas'"),"mobile quote defaults to ideas");
+    await click(heroEmail);await until(()=>ev("document.querySelector('#trip-form').elements.style.value==='Open to ideas'"),"mobile quote defaults to ideas");await until(()=>ev("document.activeElement===document.querySelector('#plan-title')"),"mobile quote title focus");await rapidOptionalKeyboard(390);
     await click("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"undecided mobile traveler can preview");
     assert(decodeURIComponent(await ev("document.querySelector('#email-draft').getAttribute('href')")).includes("Open to suggestions"));
     await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"mobile quote closes");
     await metrics(320,720,true);await sleep(150);const narrow=await dims();assert(narrow.scrollWidth<=narrow.width);assert.equal(narrow.cards.length,8);await ev("window.scrollTo({top:0,behavior:'instant'})");await sleep(150);await shot("narrow-home");await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-categories");
     await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});await tap('[data-id="ocean"] .card-photo img','[data-detail="ocean"]');await serviceReady("ocean");await shot("service-ocean-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='true'"),"narrow service heart saves");await shot("service-ocean-saved-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='false'"),"narrow service heart removes");await tap(".service-breadcrumb a");await ready();await call("Emulation.setTouchEmulationEnabled",{enabled:false});
     await click(heroEmail);await until(()=>ev("document.activeElement===document.querySelector('#plan-title') && Boolean(document.querySelector('#planner'))"),"narrow quote opens and intended title receives focus");
-    const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");await verifyModalPrimaryRing();await shot("narrow-planner-focus-ring");
+    const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");await verifyModalPrimaryRing();await shot("narrow-planner-focus-ring");await rapidOptionalKeyboard(320);
     const narrowFocus=()=>ev("(()=>{const a=document.activeElement,b=document.querySelector('#planner .dialog-body'),r=a.getBoundingClientRect(),v=b.getBoundingClientRect(),hit=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);return {id:a.id,name:a.name,text:a.getAttribute('aria-label')||a.textContent?.trim().slice(0,90),role:a.getAttribute('role')||a.tagName,contained:Boolean(a.closest('#planner')),inside:a.closest('.dialog-toolbar')!==null||((r.top+r.bottom)/2>=v.top-1&&(r.top+r.bottom)/2<=v.bottom+1),hittable:Boolean(a===hit||a.contains(hit)||a.closest('label')?.contains(hit)),label:a.tagName,rect:[r.top,r.bottom],body:[v.top,v.bottom],scrollTop:b.scrollTop,hitTarget:hit?.id||hit?.getAttribute('aria-label')||hit?.tagName||null}})()");
     for(const motion of ["no-preference","reduce"]){
       await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:motion}]});
