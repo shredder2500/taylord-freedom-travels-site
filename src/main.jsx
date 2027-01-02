@@ -14,6 +14,7 @@ import { photoVariants, previewPhotoOmissions } from "./photo-variants.js";
 import "./style.css";
 import "./editorial.css";
 import "./visitor.css";
+import "./interactions.css";
 
 const theme = createTheme({
   palette: {
@@ -91,11 +92,11 @@ function Header({ onPlan, menuRef }) {
     return () => document.removeEventListener("keydown", escape);
   }, [open, menuRef]);
   return <header className="site-header" id="home">
-    <a className="brand" href={homeLink("#home")} aria-label="Taylor’d Freedom Travels home">
+    <a className="brand" href={homeLink("#home")} onClick={()=>setOpen(false)} aria-label="Taylor’d Freedom Travels home">
       <img className="brand-logo" src={siteRoot+"assets/taylord-logo-144.webp"} srcSet={siteRoot+"assets/taylord-logo-144.webp 144w, "+siteRoot+"assets/taylord-logo-192.webp 192w"} sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" width="144" height="144" alt="" />
       <span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span>
     </a>
-    <IconButton ref={menuRef} className="menu" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-controls="main-nav" aria-expanded={open} onClick={() => setOpen(!open)}><span aria-hidden="true">☰</span></IconButton>
+    <IconButton ref={menuRef} className="menu" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-controls="main-nav" aria-expanded={open} onClick={() => setOpen(!open)}><span aria-hidden="true">{open ? "×" : "☰"}</span></IconButton>
     <nav id="main-nav" className={open ? "open" : ""} aria-label="Main navigation">
       <a href={homeLink("#discover")} onClick={() => setOpen(false)}>Trips</a>
       <a href={homeLink("#advisor")} onClick={() => setOpen(false)}>Meet Dalena</a>
@@ -118,7 +119,13 @@ function Field({ label, name, value, onChange, options, id, type = "text", place
   </div>;
 }
 function Discovery({ saved, toggleSave, openCompare, announce }) {
-  const [filter, setFilter] = useState("all");
+  const [filter, setFilter] = useState(() => location.hash === "#saved-ideas" ? "saved" : "all");
+  useEffect(() => {
+    let previousHash=location.hash;
+    const sync=()=>{const next=location.hash;if(next==="#saved-ideas")setFilter("saved");else if(previousHash==="#saved-ideas")setFilter("all");previousHash=next;};
+    window.addEventListener("hashchange",sync);return ()=>window.removeEventListener("hashchange",sync);
+  }, []);
+  const browseAll=()=>{setFilter("all");if(location.hash==="#saved-ideas")history.replaceState(history.state,"","#discover");};
   const savedFilterRef = useRef(null);
   const showSaved = () => { setFilter("saved"); savedFilterRef.current?.focus(); };
   const [showShare, setShowShare] = useState(false);
@@ -147,7 +154,7 @@ function Discovery({ saved, toggleSave, openCompare, announce }) {
     }
   };
   return <section id="discover" className="discovery" aria-labelledby="discovery-title">
-    <div className="section-heading"><div><h2 id="discovery-title">Our travel specialties.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart to save an idea."}</p><Button ref={savedFilterRef} type="button" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => setFilter(filter === "saved" ? "all" : "saved")}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
+    <div className="section-heading"><div><h2 id="discovery-title">Our travel specialties.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart to save an idea."}</p><Button ref={savedFilterRef} type="button" id="saved-ideas" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => {if(filter==="saved")browseAll();else setFilter("saved");}}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
     <div className="destinations" id="trip-cards" data-filter={filter}>
       {cards.map(card => <React.Fragment key={card.id}>{card.id==="hawaii" && filter==="all" && <h3 className="destination-heading">Destinations to explore.</h3>}<Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter === "saved" && !saved.has(card.id)}>
         <div className={"card-photo"+(!card.image?" text-only-photo":"")}>{card.image?<img src={"./assets/" + card.image} srcSet={photoSrcSet(card.id)} sizes="(max-width: 360px) 88vw, (max-width: 850px) 43vw, 18vw" width={card.width} height={card.height} alt={card.alt} loading="lazy" decoding="async" />:<span className="text-only-label" aria-hidden="true">{card.neutral}</span>}
@@ -157,7 +164,7 @@ function Discovery({ saved, toggleSave, openCompare, announce }) {
         <Button component="a" href={siteRoot+servicePath(card.id)} className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name}>Explore <span aria-hidden="true">→</span></Button></div>
       </Card></React.Fragment>)}
     </div>
-    {filter === "saved" && !saved.size && <div className="shortlist-empty"><p>No saved ideas yet. Explore travel ideas and save the ones that interest you.</p><Button type="button" className="text-link" onClick={() => {setFilter("all"); savedFilterRef.current?.focus();}}>Browse all trips</Button></div>}
+    {filter === "saved" && !saved.size && <div className="shortlist-empty"><p>No saved ideas yet. Explore travel ideas and save the ones that interest you.</p><Button type="button" className="text-link" onClick={() => {browseAll(); savedFilterRef.current?.focus();}}>Browse all trips</Button></div>}
     <div className="inspiration-tools" hidden={!saved.size}><div className="saved-summary"><strong>Your shortlist</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Save ideas to compare or share."}</span>{saved.size > 0 && filter !== "saved" && <Button type="button" className="text-link shortlist-view" onClick={showSaved}>View saved ideas</Button>}</div><div className="saved-actions"><Button type="button" className="text-link" data-compare hidden={saved.size<2} disabled={saved.size<2} onClick={openCompare}>Compare travel ideas</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share saved ideas</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
         <Field label="Your shortlist" id="share-text" value={shareText(saved)} readOnly rows={4} inputRef={shareRef} />
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
@@ -366,9 +373,11 @@ function App() {
       slotProps={{paper:{id:modal?.type || "site-dialog",className:"coastal-dialog"},backdrop:{className:"coastal-backdrop"}}}>
       {modal && <>
         <span id="dialog-status" className="sr-status" role="status" aria-live="polite" aria-atomic="true">{notice}</span>
-        <div className="dialog-close-bar"><IconButton type="button" className="close" aria-label={modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton></div>
+        <div className="dialog-toolbar"><IconButton type="button" className="close" aria-label={modal.type === "comparison" ? "Close saved ideas" : "Close quote request"} onClick={close}>×</IconButton></div>
+        <div className="dialog-body" onFocus={event=>{const target=event.target;if(target instanceof HTMLElement && target.matches(":focus-visible"))target.scrollIntoView({block:"nearest",inline:"nearest",behavior:"instant"});}}>
         {modal.type === "comparison" ? <Comparison titleRef={titleRef} saved={saved} onPlan={id=>openPlanner(null,id)}/>
           : <Planner titleRef={titleRef} fields={fields} setFields={setFields} result={result} setResult={setResult} saved={saved} announce={announce}/>}
+        </div>
       </>}
     </Dialog>
     <span id="site-status" className="sr-status" role="status" aria-live="polite" aria-atomic="true">{modal ? "" : notice}</span>

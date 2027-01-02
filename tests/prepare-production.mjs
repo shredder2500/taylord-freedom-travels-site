@@ -21,9 +21,14 @@ if(!verify(true))process.exit(1);
 const receipt=JSON.parse(readFileSync(receiptPath,"utf8").replace(/^\uFEFF/,""));
 const canonical=verifiedHttps(receipt.canonical);
 await build({root,build:{outDir:out,emptyOutDir:true}});
+const recoveryFile=resolve(out,"404.html");
+const recoveryPreview=readFileSync(recoveryFile,"utf8");
+const previewBase="/taylord-freedom-travels-site/";
+if(!recoveryPreview.includes('id="recovery-home" href="'+previewBase+'"'))throw Error("Expected preview 404 recovery path missing.");
 const previews=launchPages.map(page=>({page,file:resolve(out,page.path,"index.html"),html:readFileSync(resolve(out,page.path,"index.html"),"utf8")}));
 if(previews.some(p=>!p.html.includes('<meta name="robots" content="noindex, nofollow">')))throw Error("Expected preview noindex tag missing; refusing to prepare indexable artifact.");
 try{
+  writeFileSync(recoveryFile,recoveryPreview.replaceAll(previewBase,new URL(canonical).pathname));
   for(const {page,file,html} of previews){
     const url=canonical+page.path;
     const image=page.image ? canonical+"assets/"+page.image : null;
@@ -47,6 +52,7 @@ try{
   if(smoke.status!==0)throw Error("Production browser verification failed; refusing indexable artifact.");
 } catch(error){
   for(const {file,html} of previews)writeFileSync(file,html); // failed candidate stays non-indexable
+  writeFileSync(recoveryFile,recoveryPreview);
   throw error;
 }
 console.log("Prepared separate nine-page dist-production directory after static and browser verification. Nothing deployed. Preview dist/ is unchanged.");

@@ -85,6 +85,10 @@ if(!inputsOnly){
       else require(!tags.some(t=>t.name===key||t.property===key),label+": explicitly approved text-only route must omit "+key+".");
     }
   }
+  const errorPage=resolve(dist,"404.html");
+  const errorHtml=existsSync(errorPage)?read(errorPage):"";
+  const base=validCanonical?new URL(canonical).pathname:null;
+  require(base && errorHtml.includes('<meta name="robots" content="noindex, nofollow">') && errorHtml.includes('id="recovery-home" href="'+esc(base)+'"') && errorHtml.includes('href="'+esc(base)+'assets/favicon-48.png"') && errorHtml.includes('src="'+esc(base)+'assets/taylord-logo-144.webp"') && errorHtml.includes('url("'+esc(base)+'assets/montserrat-latin.woff2")'),"Branded 404 must remain non-indexable with recovery and assets on exact production base.");
   const sitemap=existsSync(resolve(dist,"sitemap.xml"))?read(resolve(dist,"sitemap.xml")):"";
   const locs=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
   require(validCanonical && JSON.stringify(locs)===JSON.stringify(launchPages.map(page=>esc(canonical+page.path))),"Built sitemap must list precisely the nine canonical route URLs.");
