@@ -6,5 +6,6 @@ export const serviceRoutes = Object.freeze({
   couples: "couples-trips",
   hawaii: "hawaii",
   alaska: "alaska",
+  europe: "europe-mediterranean",
 });
 export const servicePath = id => "travel/" + serviceRoutes[id] + "/";

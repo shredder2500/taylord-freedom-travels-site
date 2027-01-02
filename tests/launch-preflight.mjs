@@ -87,7 +87,7 @@ if(!inputsOnly){
   }
   const sitemap=existsSync(resolve(dist,"sitemap.xml"))?read(resolve(dist,"sitemap.xml")):"";
   const locs=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
-  require(validCanonical && JSON.stringify(locs)===JSON.stringify(launchPages.map(page=>esc(canonical+page.path))),"Built sitemap must list precisely the eight canonical route URLs.");
+  require(validCanonical && JSON.stringify(locs)===JSON.stringify(launchPages.map(page=>esc(canonical+page.path))),"Built sitemap must list precisely the nine canonical route URLs.");
   if(validCanonical && new URL(canonical).pathname==="/"){
     const robots=existsSync(resolve(dist,"robots.txt"))?read(resolve(dist,"robots.txt")):"";
     require(robots.includes("Sitemap: "+canonical+"sitemap.xml") && !/^\s*Disallow:\s*\/\s*$/im.test(robots),"Root robots.txt must permit crawling and point to canonical sitemap.");
@@ -96,4 +96,4 @@ if(!inputsOnly){
 if(failures.length){
   console.error("NOT READY FOR PRODUCTION ("+failures.length+" checks):\n- "+failures.join("\n- "));
   process.exitCode=1;
-} else console.log(inputsOnly?"Approved photo and link input receipts match source.":"Static eight-page production preflight passed: approved photo bytes, link receipts, canonical/share metadata and sitemap. Browser, accessibility, live HTTPS and final owner release checks remain required.");
+} else console.log(inputsOnly?"Approved photo and link input receipts match source.":"Static nine-page production preflight passed: approved photo bytes, link receipts, canonical/share metadata and sitemap. Browser, accessibility, live HTTPS and final owner release checks remain required.");

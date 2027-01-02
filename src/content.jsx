@@ -16,7 +16,7 @@ export function Hero({onPlan} = {}) {return (
 <p className="hero-byline">Your travel advisor: <a href="#advisor">Dalena Taylor</a></p><h1 id="hero-title">Your vacation.<br />Taylor’d your way.</h1>
 <p className="lede">Ocean and river cruises, luxury yachts, all-inclusive resorts and couples’ trips. Get personal help choosing the trip that fits you.</p>
 <div className="hero-actions"><QuoteAction onEmail={onPlan}/><a className="hero-explore text-link" href="#discover">Explore travel styles <span aria-hidden="true">→</span></a></div>
-</div><div className="hero-image"><img src="./assets/beach-960.webp" srcSet="./assets/beach-640.webp 640w, ./assets/beach-960.webp 960w, ./assets/beach-1440.webp 1440w, ./assets/beach-1800.webp 1800w" sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1300px) 52vw, 650px" fetchPriority="high" width="1800" height="1200" alt="Waves rolling onto a sandy Hawaiian beach beside a green headland" /></div></section>
+</div><div className="hero-image"><img src="./assets/beach-960.webp" srcSet="./assets/beach-640.webp 640w, ./assets/beach-960.webp 960w, ./assets/beach-1440.webp 1440w, ./assets/beach-1800.webp 1800w" sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1300px) 52vw, 650px" fetchPriority="high" width="960" height="640" alt="Waves rolling onto a sandy Hawaiian beach beside a green headland" /></div></section>
 );}
 
 export function Advisor({onPlan} = {}) {return (
@@ -69,7 +69,7 @@ export function PrivacyInformation({showSavedLink=true} = {}) {return (
 );}
 
 export function Footer({siteRoot="./"} = {}) {return (
-<footer><div className="footer-top"><a className="brand" href={siteRoot+"#home"}><img className="brand-logo" src={siteRoot+"assets/taylord-logo-144.webp"} srcSet={siteRoot+"assets/taylord-logo-144.webp 144w, "+siteRoot+"assets/taylord-logo-192.webp 192w"} sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" alt="" width="70" height="70" /><span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span></a><div className="footer-contact"><strong>Taylor’d Freedom Travels LLC</strong><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><a href="tel:+16562253636">(656) 225-3636</a></div><a className="text-link" href={siteRoot+"#privacy"}>About your information</a></div>
+<footer><div className="footer-top"><a className="brand" href={siteRoot+"#home"}><img className="brand-logo" src={siteRoot+"assets/taylord-logo-144.webp"} srcSet={siteRoot+"assets/taylord-logo-144.webp 144w, "+siteRoot+"assets/taylord-logo-192.webp 192w"} sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" alt="" width="144" height="144" /><span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span></a><div className="footer-contact"><strong>Taylor’d Freedom Travels LLC</strong><a href="mailto:dalena@taylordfreedomtravels.com">dalena@taylordfreedomtravels.com</a><a href="tel:+16562253636">(656) 225-3636</a></div><a className="text-link" href={siteRoot+"#privacy"}>About your information</a></div>
 <p className="disclosure">I am an independent travel agent affiliated with Atlas Coast Travel Group.<br />Fla. Seller of Travel Ref. No. ST46588 | California CST 2172267-70<br />Washington UBI No. 606214170-001-0001 | Hawaii TAR-7632-0<br />Registration as a seller of travel does not constitute approval by the State of California.</p>
 <div className="footer-notice"><p>Photography is for travel inspiration. Itineraries, inclusions and availability are confirmed in your personalized quote.</p></div></footer>
 );}

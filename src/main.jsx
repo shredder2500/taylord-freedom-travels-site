@@ -37,13 +37,14 @@ const serviceId = Object.hasOwn(serviceRoutes, document.body.dataset.service) ? 
 const siteRoot = serviceId ? "../../" : "./";
 const homeLink = fragment => serviceId ? siteRoot + fragment : fragment;
 const cards = [
-  { id: "ocean", category: "cruise", image: "ocean-card-480.webp", width:640,height:480, alt: "Sunset over the ocean viewed from a cruise balcony", description: "Explore several ports from one comfortable home at sea." },
-  { id: "river", category: "cruise", image: "river-card-480.webp", width:640,height:537, alt: "River cruise ship moored beside a waterfront town", description: "Discover historic towns and landscapes at a gentler pace." },
+  { id: "ocean", category: "cruise", image: "ocean-card-480.webp", width:480,height:360, alt: "Sunset over the ocean viewed from a cruise balcony", description: "Explore several ports from one comfortable home at sea." },
+  { id: "river", category: "cruise", image: "river-card-480.webp", width:480,height:403, alt: "River cruise ship moored beside a waterfront town", description: "Discover historic towns and landscapes at a gentler pace." },
   { id: "yacht", category: "cruise", image: "yacht-card-392.webp", width:392,height:490, alt: "Luxury yacht docked alongside a coastal town", description: "Sail intimate coastal itineraries on smaller ships." },
-  { id: "resort", category: "resort", image: "resort-card-480.webp", neutral: "Resort stays", width:800,height:640, alt: "A tropical resort swimming pool with shaded loungers and palm trees", description: "Relax with dining and activities at a resort that fits." },
-  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", width:800,height:640, alt: "Two people relaxing on a sandy beach as the sun sets over the ocean", description: "A honeymoon, anniversary or simply time for two." },
-  {id:"hawaii", category:"destination", image:"hawaii-card-480.webp",width:800,height:640,alt:"A sea turtle resting on a sandy beach in Hawaii",description:"Explore island experiences, beaches and time to unwind."},
-  {id:"alaska", category:"destination", image:"alaska-card-480.webp",neutral:"Explore the outdoors",width:800,height:640,alt:"An Alaska glacier descending between mountains toward calm water",description:"Plan scenic adventures, wildlife and time outdoors."}
+  { id: "resort", category: "resort", image: "resort-card-480.webp", neutral: "Resort stays", width:480,height:384, alt: "A tropical resort swimming pool with shaded loungers and palm trees", description: "Relax with dining and activities at a resort that fits." },
+  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", width:480,height:384, alt: "Two people relaxing on a sandy beach as the sun sets over the ocean", description: "A honeymoon, anniversary or simply time for two." },
+  {id:"hawaii", category:"destination", image:"hawaii-card-480.webp",width:480,height:384,alt:"A sea turtle resting on a sandy beach in Hawaii",description:"Explore island experiences, beaches and time to unwind."},
+  {id:"alaska", category:"destination", image:"alaska-card-480.webp",neutral:"Explore the outdoors",width:480,height:384,alt:"An Alaska glacier descending between mountains toward calm water",description:"Plan scenic adventures, wildlife and time outdoors."},
+  {id:"europe", category:"destination", image:"europe-card-480.webp",width:480,height:384,alt:"Historic stone arches of the Colosseum in Rome, Italy",description:"Explore historic cities, coastlines and Mediterranean escapes."}
 ].map(card=>({...card,image:previewPhotoOmissions.includes(card.id)?null:card.image}));
 const photoSrcSet = (id,base="./") => photoVariants[id].map(name=>base+"assets/"+name+" "+name.match(/-(\d+)\.webp$/)[1]+"w").join(", ");
 const initialForm = {
@@ -91,7 +92,7 @@ function Header({ onPlan, menuRef }) {
   }, [open, menuRef]);
   return <header className="site-header" id="home">
     <a className="brand" href={homeLink("#home")} aria-label="Taylor’d Freedom Travels home">
-      <img className="brand-logo" src={siteRoot+"assets/taylord-logo-144.webp"} srcSet={siteRoot+"assets/taylord-logo-144.webp 144w, "+siteRoot+"assets/taylord-logo-192.webp 192w"} sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" width="70" height="70" alt="" />
+      <img className="brand-logo" src={siteRoot+"assets/taylord-logo-144.webp"} srcSet={siteRoot+"assets/taylord-logo-144.webp 144w, "+siteRoot+"assets/taylord-logo-192.webp 192w"} sizes="(max-width: 560px) 48px, (max-width: 850px) 58px, 70px" width="144" height="144" alt="" />
       <span>Taylor’d<br /><small>FREEDOM TRAVELS</small></span>
     </a>
     <IconButton ref={menuRef} className="menu" type="button" aria-label={open ? "Close navigation" : "Open navigation"} aria-controls="main-nav" aria-expanded={open} onClick={() => setOpen(!open)}><span aria-hidden="true">☰</span></IconButton>
@@ -106,12 +107,12 @@ function Header({ onPlan, menuRef }) {
 }
 function Field({ label, name, value, onChange, options, id, type = "text", placeholder, maxLength, min, rows, required, readOnly, autoComplete, error, helperText, inputRef }) {
   const fieldId = id || "quote-" + name;
-  const props = { id: fieldId, className: "field-control", name, value, onChange, type, placeholder, required, autoComplete, error, helperText,
+  const props = { id: fieldId, className: "field-control", name, value, onChange, type, placeholder, required, autoComplete: autoComplete || "off", error, helperText,
     fullWidth: true, variant: "outlined", inputRef, multiline: Boolean(rows), minRows: rows, maxRows: rows,
-    slotProps: { htmlInput: { maxLength, min, readOnly } } };
+    slotProps: { htmlInput: { maxLength, min, readOnly, spellCheck: type === "email" ? false : undefined } } };
   return <div className="field">
     <label htmlFor={fieldId}>{label}</label>
-    {options ? <TextField {...props} select slotProps={{ select: { native: true, inputProps: { id: fieldId, name } } }}>
+    {options ? <TextField {...props} select slotProps={{ select: { native: true, inputProps: { id: fieldId, name, autoComplete: autoComplete || "off" } } }}>
       {options.map(option => {const obj = typeof option === "string" ? { value: option, label: option } : option; return <option key={obj.value} value={obj.value}>{obj.label}</option>;})}
     </TextField> : <TextField {...props} />}
   </div>;
@@ -149,7 +150,7 @@ function Discovery({ saved, toggleSave, openCompare, announce }) {
     <div className="section-heading"><div><h2 id="discovery-title">Our travel specialties.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart to save an idea."}</p><Button ref={savedFilterRef} type="button" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => setFilter(filter === "saved" ? "all" : "saved")}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
     <div className="destinations" id="trip-cards" data-filter={filter}>
       {cards.map(card => <React.Fragment key={card.id}>{card.id==="hawaii" && filter==="all" && <h3 className="destination-heading">Destinations to explore.</h3>}<Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter === "saved" && !saved.has(card.id)}>
-        <div className={"card-photo"+(!card.image?" text-only-photo":"")}>{card.image?<img src={"./assets/" + card.image} srcSet={photoSrcSet(card.id)} sizes="(max-width: 360px) 88vw, (max-width: 850px) 43vw, 18vw" alt={card.alt} loading="lazy" decoding="async" />:<span className="text-only-label" aria-hidden="true">{card.neutral}</span>}
+        <div className={"card-photo"+(!card.image?" text-only-photo":"")}>{card.image?<img src={"./assets/" + card.image} srcSet={photoSrcSet(card.id)} sizes="(max-width: 360px) 88vw, (max-width: 850px) 43vw, 18vw" width={card.width} height={card.height} alt={card.alt} loading="lazy" decoding="async" />:<span className="text-only-label" aria-hidden="true">{card.neutral}</span>}
           <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => { if (filter === "saved") savedFilterRef.current?.focus(); toggleSave(card.id); }}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
         </div>
         <div className="card-copy"><h3>{trips[card.id].name}</h3><p className="card-description">{card.description}</p>
@@ -320,8 +321,8 @@ function App() {
   }, []);
   function toggleSave(id) {
     const next = (storageWriteFailed.current ? null : readSaved()) ?? new Set(saved);
-    if (next.has(id)) { next.delete(id);announce("Removed from your saved ideas."); }
-    else { next.add(id);announce("Added to your saved ideas."); }
+    if (next.has(id)) { next.delete(id);announce(trips[id].name + " removed from your saved ideas."); }
+    else { next.add(id);announce(trips[id].name + " added to your saved ideas."); }
     setSaved(next);
     try {localStorage.setItem(storageKey,JSON.stringify([...next]));storageWriteFailed.current=false;} catch {storageWriteFailed.current=true;}
   }
@@ -368,7 +369,8 @@ function App() {
           : <Planner titleRef={titleRef} fields={fields} setFields={setFields} result={result} setResult={setResult} saved={saved} announce={announce}/>}
       </>}
     </Dialog>
-    <Snackbar open={Boolean(notice)} message={notice} autoHideDuration={3200} onClose={()=>setNotice("")} anchorOrigin={{vertical:"bottom",horizontal:"center"}} className="coastal-snackbar"/>
+    <span id="site-status" className="sr-status" role="status" aria-live="polite" aria-atomic="true">{notice}</span>
+    <Snackbar key={notice} open={Boolean(notice)} message={notice} slotProps={{content:{role:"presentation","aria-hidden":"true"}}} autoHideDuration={3200} onClose={(_,reason)=>{if(reason!=="clickaway")setNotice("");}} anchorOrigin={{vertical:"bottom",horizontal:"center"}} className="coastal-snackbar"/>
   </>;
 }
 function ContactFallback() {

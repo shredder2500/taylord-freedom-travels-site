@@ -68,5 +68,15 @@ export const trips = {
       ["Travel practicalities", "Consider weather, clothing, transportation, accommodation and the amount of time spent between destinations."]
     ],
     checks: ["Compare seasonal conditions and itinerary options.", "Check what excursions, transportation and meals are included.", "Review accessibility, activity requirements and cancellation terms."]
+  },
+  europe: {
+    name: "Europe & Mediterranean", style: "Europe & Mediterranean",
+    intro: "From historic cities to Mediterranean coastlines, explore a European journey shaped around the places, culture and pace you enjoy.",
+    sections: [
+      ["Choose your region", "Talk through the countries, cities, coastlines and cultural experiences you want to explore. Consider one region in depth or time in several destinations."],
+      ["Cruise or land", "Compare a Mediterranean cruise, an independent city stay or a combination. Discuss sightseeing priorities, transportation and time at each stop."],
+      ["Travel at your pace", "Plan around your dates, mobility, accommodation preferences, seasonal weather and total budget. Dalena can help you compare options and inclusions."]
+    ],
+    checks: ["Review passport and entry requirements for each destination.", "Compare accommodation location, transfers and time between stops.", "Confirm inclusions, mobility needs and cancellation terms."]
   }
 };
