@@ -10,4 +10,4 @@ export const photoVariants = Object.freeze({
 });
 
 // Required launch photo roles. Omitted preview media are intentionally text-only.
-export const previewPhotoOmissions = Object.freeze(["resort","alaska"]);
+export const previewPhotoOmissions = Object.freeze([]);

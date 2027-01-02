@@ -12,14 +12,14 @@ Supply original, uncropped files; keep important subjects centered and leave roo
 | Ocean cruises | ocean-card-{480,640}.webp (supplied) | At least 1200 × 960 | 5:4 |
 | River cruises | river-card-{480,640}.webp (supplied) | At least 1200 × 960 | 5:4 |
 | Luxury yacht cruises | yacht-card-392.webp (supplied; portrait) | At least 1200 × 960 | 5:4 |
-| All-inclusive resorts | resort-card-{480,800}.webp (required; omitted preview) | At least 1200 × 960 | 5:4 |
+| All-inclusive resorts | resort-card-{480,800}.webp (supplied and confirmed) | At least 1200 × 960 | 5:4 |
 | Couples’ trips | couples-card-{480,800}.webp (supplied) | At least 1200 × 960 | 5:4 |
 | Hawaii vacations | hawaii-card-{480,800}.webp (supplied) | At least 1200 x 960 | 5:4 |
-| Alaska vacations | alaska-card-{480,800}.webp (required; omitted preview) | At least 1200 x 960 | 5:4 |
+| Alaska vacations | alaska-card-{480,800}.webp (supplied and confirmed) | At least 1200 x 960 | 5:4 |
 | Dalena portrait (hero avatar and advisor profile) | dalena-portrait-{320,443}.webp | Existing supplied identity photo is also used on Dalena’s business card. An original uncropped head-and-shoulders file at least 800 × 1000 is preferable if available. | Circular avatar and portrait arch |
 | Brand mark and favicon | taylord-logo-{144,192}.webp, favicon-48.png | Existing business logo; not a travel photograph. Retain unless the owner supplies a replacement. | Square transparent logo |
 
-The hero landscape crop is derived from the 1980 x 3520 owner original. The couples and Hawaii photos are cropped from full-resolution owner originals. The previous resort photo was identified as a cruise photo and removed; Alaska requires an owner-confirmed photograph. The production release must retain both required photo roles. See PHOTO-CREDITS.md.
+The hero landscape crop is derived from the 1980 x 3520 owner original. The couples and Hawaii photos are cropped from full-resolution owner originals. The former resort cruise photograph was removed and replaced with the newly supplied tropical resort pool image. The glacier image is owner-confirmed Alaska. The production release must retain both required photo roles. See PHOTO-CREDITS.md.
 
 ## Production photo acceptance
 
