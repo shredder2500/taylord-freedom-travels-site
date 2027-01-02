@@ -477,7 +477,12 @@ async function serve() {
     const savedHistory=await call("Page.getNavigationHistory");await call("Page.navigateToHistoryEntry",{entryId:savedHistory.entries[savedHistory.currentIndex-1].id});await privacyReady();assert(await ev("document.querySelector('.destinations').dataset.filter==='all'"));
     await call("Page.navigate",{url:url+"#saved-ideas"});await until(()=>ev("document.querySelector('.destinations').dataset.filter==='saved' && document.querySelector('#saved-count').textContent==='1'"),"direct saved fragment");
     await pointer('[data-id="europe"] .save');await until(()=>ev("Boolean(document.querySelector('.shortlist-empty')) && document.querySelector('#saved-count').textContent==='0'"),"empty saved view");
-    await pointer("footer a[href$='#privacy']");await privacyReady();await ev("document.querySelector("+JSON.stringify(".privacy-information a[href='#saved-ideas']") + ").focus()");await press("Enter","Enter",13);
+    await pointer("footer a[href$='#privacy']");await privacyReady();
+    // Native hash navigation can focus the heading before React processes the
+    // hashchange and clears the previous saved-only view. Wait for both actual
+    // preconditions before moving keyboard focus to the next link.
+    await until(()=>ev("document.activeElement===document.querySelector('#privacy') && document.querySelector('.destinations').dataset.filter==='all'"),"privacy navigation settled before keyboard activation");
+    await ev("document.querySelector("+JSON.stringify(".privacy-information a[href='#saved-ideas']") + ").focus()");assert(await ev("document.activeElement===document.querySelector("+JSON.stringify(".privacy-information a[href='#saved-ideas']")+")"));await press("Enter","Enter",13);
     await until(()=>ev("location.hash==='#saved-ideas' && Boolean(document.querySelector('.shortlist-empty'))"),"keyboard privacy saved view empty");
     await pointer(".shortlist-empty button");await until(()=>ev("document.querySelector('.destinations').dataset.filter==='all' && document.querySelectorAll('.destination:not([hidden])').length===8"),"browse all after saved fragment");
     // Shared quote action spacing must hold for every actual placement, including
