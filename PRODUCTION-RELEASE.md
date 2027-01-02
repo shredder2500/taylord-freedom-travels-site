@@ -65,6 +65,105 @@ GitHub Pages is appropriate for the current review preview; its [official usage 
 
 ## Owner's custom-domain handoff (only if chosen)
 
-Chris manages domains himself. Follow the selected commercial host domain ownership and DNS instructions. If GitHub Pages custom-domain setup is used only for an eligible review preview, verify ownership in GitHub before setting DNS. For a www subdomain, CNAME points to shredder2500.github.io (never include the repo path). For an apex, use the current officially documented GitHub Pages apex records; do not guess or use wildcard DNS. Preserve all unrelated DNS records, especially MX, SPF, DKIM and DMARC. DNS propagation and HTTPS certificate issuance can take time. Confirm final hostname, expected redirect, valid HTTPS/Enforce HTTPS and actual built asset URLs at the custom-domain root. See [GitHub custom domain instructions](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site), [domain ownership verification](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages), and [HTTPS setup](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https).
+The DNS owner manages domain records. Follow the selected host domain ownership and DNS instructions. The owner has selected GitHub Pages for the informational site; follow the specific controlled cutover below and verify ownership in GitHub before setting website DNS. For a www subdomain, CNAME points to shredder2500.github.io (never include the repo path). For an apex, use the current officially documented GitHub Pages apex records; do not guess or use wildcard DNS. Preserve all unrelated DNS records, especially MX, SPF, DKIM and DMARC. DNS propagation and HTTPS certificate issuance can take time. Confirm final hostname, expected redirect, valid HTTPS/Enforce HTTPS and actual built asset URLs at the custom-domain root. See [GitHub custom domain instructions](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site), [domain ownership verification](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages), and [HTTPS setup](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https).
 
-The live preview remains noindex. All nine owner photographs and the required trip-planning links are integrated. The owner has approved the existing testimonial email-draft button; no public testimonial is included without permission. Production input verification requires the selected commercial hosting/canonical URL. Final owner approval and live checks remain required.
+The live preview remains noindex. All nine owner photographs and the required trip-planning links are integrated. The owner has approved the existing testimonial email-draft button; no public testimonial is included without permission. The owner has confirmed the primary canonical URL and selected the informational-site GitHub Pages path below. The latest local artifact can be prepared with the actual receipt; verified domain binding, HTTPS, final owner release approval and live checks remain required.
+
+## GitHub Pages primary-domain cutover (informational site only)
+
+The owner selected GitHub Pages for this informational travel-advisor website and
+confirmed the primary canonical as `https://taylordfreedomtravels.com/`.
+Inquiry, testimonial/email, booking and payment activity remains outside Pages;
+do not add local transaction or sensitive-data handling. The separate
+`tftjourneys.com` redirect is not part of this cutover. The chosen host is not a
+blanket policy exception; keep the intended informational use under review.
+
+The workflow uses its existing GitHub Actions token and Pages permissions. The
+actual `actions/configure-pages@v5` outputs identify the configured Pages URL
+and base path. The workflow accepts only the exact existing project URL plus
+project path, or the confirmed primary domain at the root with matching Pages
+custom-domain setting. Unexpected targets fail instead of guessing. The selected
+production mode is gated by exact HTTPS root, the Pages HTTPS enforcement
+setting, explicit repository Actions variable `PAGES_RELEASE_READY=true`, and a
+real private owner-approval receipt in Actions secret
+`PAGES_RELEASE_RECEIPT`. These are release controls, not new login credentials.
+Leave the variable absent or false until final launch approval.
+
+The private receipt is the same existing preflight input: canonical, owner
+photo-provenance digest/permission and approved variant hashes, exact verified
+destination URLs and approval flags. Keep it out of git, logs, screenshots and
+uploaded website files. Store only that minimal actual receipt in the secret
+after authorization, never an invented receipt, raw images, message text,
+tokens, or account credentials. A public-only asset manifest cannot replace
+the source-provenance approval. Routine text changes need no receipt change;
+a new image or destination requires its corresponding new verified approval.
+
+### Ordered release
+
+1. Confirm the GitHub account-level domain verification TXT challenge is
+   completed before binding the primary domain. Preserve the old GoDaddy
+   hosting and current DNS values for rollback, including the applicable
+   apex and www records, and all unrelated mail/verification records. Do not
+   delete the verification TXT, alter the separate redirect, or add wildcard
+   DNS records. No DNS changes are performed by this repository.
+2. While Pages still uses its current project URL and the release variable is
+   absent/false, review and fast-forward the exact approved workflow/source to
+   main. Confirm the hosted preview gate passes and the project site stays
+   noindex. No production receipt or indexable artifact is uploaded to the
+   project URL.
+3. In the agreed cutover window, ensure no Pages runs are queued or running.
+   Keep the release variable false. After the verified domain is authorized
+   for binding, set the repository's Pages custom domain to the exact primary
+   hostname (GitHub Actions remains the build source). The existing project
+   URL may redirect to the custom domain once it is set; do not do this while
+   someone is relying on the old review URL. Dispatch the main workflow.
+   It prepares a root-path, non-indexable review artifact, including the
+   root 404 recovery and actual browser gate, even before HTTPS is enforced.
+4. After successful root-review artifact deployment, the DNS owner may make
+   only the approved GoDaddy website DNS cutover using the current official
+   GitHub Pages domain instructions/records. Do not change email MX/SPF/DKIM/
+   DMARC, unrelated verification or alias records. Keep old hosting available
+   through propagation. Wait for DNS checks and certificate issuance; enable
+   HTTPS enforcement. Verify the Pages API now reports the exact primary
+   hostname, HTTPS root URL, and enforcement true. The root review remains
+   noindex until final release.
+5. After final owner approval, set the actual private receipt secret and set
+   `PAGES_RELEASE_READY=true`. Verify the secret is the reviewed receipt for
+   the exact canonical and source; do not print it. Dispatch main. The workflow
+   runs the existing production input/metadata/photo/links gate and full
+   browser test, then uploads only the checked `dist-production` artifact.
+   It rechecks the Pages URL/domain/HTTPS settings before deployment. No
+   indexable build may be uploaded under the project URL or a different host.
+6. Verify the public primary domain's HTTPS and all nine routes, exact deployed
+   commit/artifact, canonical metadata, robots/sitemap and genuine 404 recovery,
+   responsive quote/email actions and existing destination links without
+   sending test inquiries. Check the previously agreed separate redirect is
+   unchanged. Continue routine main updates only while these verified release
+   controls remain valid.
+
+### Rollback
+
+- Before DNS is switched, stop/cancel queued or running Pages jobs if the
+  cutover is aborted. Keep the release variable false. Once authorized, clear
+  the Pages custom domain and redeploy the project review mode; the old primary
+  hosting remains unchanged.
+- After DNS is switched, if the Pages build needs a temporary non-indexable
+  fallback, set the release variable false, stop queued/running production
+  jobs, then dispatch the verified root-review build. Do not clear the Pages
+  domain while DNS still points to GitHub. For a content regression, prefer
+  an ordinary reviewed revert/forward fix on main rather than a force reset.
+- For full DNS rollback, the DNS owner restores only the exact prior website
+  records saved before cutover, verifies the old hosting is serving and waits
+  for the previous TTL/propagation. Keep the verified Pages custom-domain
+  binding until DNS no longer points to GitHub; only then clear it if desired.
+  Keep unrelated mail/verification and redirect records unchanged. With the
+  release variable false, a normal main workflow restores the project review
+  artifact when Pages returns to the project URL.
+- An unexpected base, unapproved/missing receipt, failed browser test or
+  changed Pages settings refuses deployment rather than replacing the last
+  successful artifact. Resolve the failure and rerun only an approved exact
+  candidate. Never force-push or publish a failed artifact.
+
+References: GitHub Docs, [managing a custom domain for GitHub Pages](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site),
+[verifying a custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages),
+and [securing a Pages site with HTTPS](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https).

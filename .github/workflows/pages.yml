@@ -12,23 +12,47 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.build.outputs.mode }}
+      base_url: ${{ steps.pages.outputs.base_url }}
+      cname: ${{ steps.domain.outputs.cname }}
+      https_enforced: ${{ steps.domain.outputs.https_enforced }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24.22.3'
           cache: npm
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Read Pages custom-domain and HTTPS settings
+        id: domain
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          site="$(gh api "repos/${GITHUB_REPOSITORY}/pages")"
+          {
+            printf 'cname=%s\n' "$(jq -r '.cname // ""' <<< "$site")"
+            printf 'https_enforced=%s\n' "$(jq -r '.https_enforced' <<< "$site")"
+          } >> "$GITHUB_OUTPUT"
       - run: npm ci
-      - run: npm run build
-      - name: Browser regression test
-        run: npm run test:browser
+      - run: node --test tests/pages-deployment-mode.test.mjs
+      - name: Build and validate Pages artifact
+        id: build
         env:
           CHROME_PATH: /usr/bin/google-chrome
-      - uses: actions/configure-pages@v5
+          PAGES_BASE_URL: ${{ steps.pages.outputs.base_url }}
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          PAGES_CNAME: ${{ steps.domain.outputs.cname }}
+          PAGES_HTTPS_ENFORCED: ${{ steps.domain.outputs.https_enforced }}
+          PAGES_RELEASE_READY: ${{ vars.PAGES_RELEASE_READY }}
+          PAGES_RELEASE_RECEIPT: ${{ vars.PAGES_RELEASE_READY == 'true' && secrets.PAGES_RELEASE_RECEIPT || '' }}
+        run: node tests/build-pages-deployment.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: ${{ steps.build.outputs.artifact_path }}
   deploy:
     environment:
       name: github-pages
@@ -36,6 +60,25 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
+      - name: Recheck Pages target before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_BASE_URL: ${{ needs.build.outputs.base_url }}
+          EXPECTED_CNAME: ${{ needs.build.outputs.cname }}
+          EXPECTED_HTTPS: ${{ needs.build.outputs.https_enforced }}
+          MODE: ${{ needs.build.outputs.mode }}
+          RELEASE_READY: ${{ vars.PAGES_RELEASE_READY }}
+        run: |
+          site="$(gh api "repos/${GITHUB_REPOSITORY}/pages")"
+          url="$(jq -r '.html_url' <<< "$site")"
+          test "${url%/}" = "$EXPECTED_BASE_URL"
+          test "$(jq -r '.cname // ""' <<< "$site")" = "$EXPECTED_CNAME"
+          test "$(jq -r '.https_enforced' <<< "$site")" = "$EXPECTED_HTTPS"
+          if [ "$MODE" = production ]; then
+            test "$RELEASE_READY" = true
+          else
+            test "$RELEASE_READY" != true
+          fi
       - name: Deploy
         uses: actions/deploy-pages@v4
         id: deployment
