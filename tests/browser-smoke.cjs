@@ -308,6 +308,7 @@ async function serve() {
     await call("Page.reload");await ready();assert.equal(await ev("document.querySelector('[data-id=river] .save').getAttribute('aria-pressed')"),"true");
     await click(heroEmail);await until(()=>ev("document.querySelector('#trip-form').elements.style.value==='Open to ideas'"),"default quote style");
     await until(()=>ev("!document.querySelector('#quote-occasion')"),"optional detail controls collapsed");
+    await until(()=>ev("document.activeElement===document.querySelector('#plan-title')"),"desktop quote title focus before rapid keyboard");
     const desktopQuote=await quoteMetrics();assert(desktopQuote.formHeight<760);await shot("desktop-planner");await rapidOptionalKeyboard(1440);
     await click("#trip-form button[type=submit]");
     await until(()=>ev("!document.querySelector('#trip-result').hidden"),"undecided desktop traveler can preview without destination");
