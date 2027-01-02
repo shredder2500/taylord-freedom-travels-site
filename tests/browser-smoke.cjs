@@ -547,6 +547,19 @@ async function serve() {
         quoteSpacing.push({width,route:routeURL,pairs:await measurePairs("body",count)});
         if(width!==1440)await pointer(".menu");
         if(routeURL===url){
+          const approvedBio=[
+            "I’m Dalena Taylor, owner and independent travel advisor of Taylor’d Freedom Travels LLC affiliated with Atlas Coast Travel Group. As a wife, mom/grandmother, former nurse and passionate traveler, I bring personalized care, attention to detail, and firsthand travel experience to every vacation I plan.",
+            "My travels have taken me throughout Alaska, the Mediterranean, the Caribbean, Hawaii, and the United States. I love discovering new cultures, experiencing local cuisine, and seeking out unique adventures.",
+            "I believe every vacation should reflect your interests, travel style, and budget. My goal is to provide exceptional service and thoughtfully curated experiences while helping you explore the world, Taylor’d your way!"
+          ];
+          await ev("document.querySelector('#advisor').scrollIntoView({block:'start',behavior:'instant'})");
+          await until(()=>ev("document.querySelector('.advisor-portrait img').complete && document.querySelector('.advisor-portrait img').naturalWidth>0"),"advisor portrait loaded");
+          const bio=await ev("(()=>{const section=document.querySelector('#advisor'),box=section.getBoundingClientRect(),paragraphs=[...section.querySelectorAll('p.advisor-intro')],contact=section.querySelector('#contact').getBoundingClientRect();return {heading:section.querySelector('h2').textContent,paragraphs:paragraphs.map(p=>{const r=p.getBoundingClientRect(),s=getComputedStyle(p);return {text:p.textContent,left:r.left,right:r.right,top:r.top,bottom:r.bottom,font:s.fontFamily,fontSize:parseFloat(s.fontSize),lineHeight:parseFloat(s.lineHeight),overflow:p.scrollWidth>p.clientWidth}}),box:{left:box.left,right:box.right},contactTop:contact.top,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth}})()");
+          assert.equal(bio.heading,"Meet Dalena Taylor.");
+          assert.deepEqual(bio.paragraphs.map(p=>p.text),approvedBio);
+          assert(bio.scrollWidth<=width && bio.paragraphs.every((p,i)=>p.left>=bio.box.left&&p.right<=bio.box.right&&!p.overflow&&p.font.includes("Montserrat")&&p.fontSize>13&&p.lineHeight/p.fontSize>=1.5&&(i===0||p.top-bio.paragraphs[i-1].bottom>=8))&&bio.contactTop>=bio.paragraphs.at(-1).bottom,JSON.stringify({width,bio}));
+          console.log("Verified exact three-paragraph advisor biography: "+width+"px, "+JSON.stringify(bio.paragraphs.map(p=>({fontSize:p.fontSize,lineHeight:p.lineHeight,height:p.bottom-p.top}))));
+          await shot("advisor-bio-"+width);
           await ev("document.querySelector('.advisor .quote-action-group').scrollIntoView({block:'center',behavior:'instant'})");await shot("quote-spacing-advisor-"+width);
           // Clear the isolated browser's test shortlist and save two actual styles.
           await ev("localStorage.clear()");await call("Page.reload");await ready();
