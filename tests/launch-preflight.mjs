@@ -75,12 +75,15 @@ if(!inputsOnly){
     const tags=[...html.matchAll(/<(?:meta|link)\b[^>]*>/gi)].map(m=>Object.fromEntries([...m[0].matchAll(/([\w:-]+)\s*=\s*(["'])(.*?)\2/g)].map(a=>[a[1].toLowerCase(),a[3]])));
     const meta=k=>tags.find(t=>t.name===k||t.property===k)?.content;
     const url=validCanonical?esc(canonical+page.path):null;
-    const image=validCanonical?esc(canonical+"assets/"+page.image):null;
+    const image=validCanonical && page.image?esc(canonical+"assets/"+page.image):null;
     require(tags.filter(t=>t.name==="robots").length===1 && meta("robots")==="index, follow" && !tags.some(t=>/^(robots|googlebot|bingbot)$/i.test(t.name||"") && /noindex|nofollow/i.test(t.content||"")),label+": built production page has incorrect robots policy.");
     require(url && tags.filter(t=>t.rel==="canonical").length===1 && tags.find(t=>t.rel==="canonical")?.href===url,label+": built canonical must match exact route URL.");
     require(url && meta("og:url")===url,label+": built Open Graph URL must match canonical.");
-    for(const [key,value] of Object.entries({"og:type":"website","og:title":page.title,"og:description":page.description,"twitter:card":"summary_large_image","twitter:title":page.title,"twitter:description":page.description}))require(meta(key)===esc(value),label+": incorrect "+key+".");
-    for(const key of ["og:image","twitter:image"])require(image && meta(key)===image && existsSync(resolve(dist,"assets",page.image)),label+": "+key+" must match the approved category/hero image.");
+    for(const [key,value] of Object.entries({"og:type":"website","og:title":page.title,"og:description":page.description,"twitter:card":page.image?"summary_large_image":"summary","twitter:title":page.title,"twitter:description":page.description}))require(meta(key)===esc(value),label+": incorrect "+key+".");
+    for(const key of ["og:image","twitter:image"]){
+      if(page.image)require(image && meta(key)===image && existsSync(resolve(dist,"assets",page.image)),label+": "+key+" must match the approved category/hero image.");
+      else require(!tags.some(t=>t.name===key||t.property===key),label+": explicitly approved text-only route must omit "+key+".");
+    }
   }
   const sitemap=existsSync(resolve(dist,"sitemap.xml"))?read(resolve(dist,"sitemap.xml")):"";
   const locs=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);

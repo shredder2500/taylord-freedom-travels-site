@@ -14,5 +14,5 @@ export const launchPages = [
     title:trips[id].name+" | Taylor'd Freedom Travels",
     description:trips[id].intro,
   }))
-].map(page=>({...page,image:photoVariants[previewPhotoOmissions.includes(page.photo)?'hero':page.photo].at(-1)}));
+].map(page=>({...page,image:previewPhotoOmissions.includes(page.photo)?null:photoVariants[page.photo].at(-1)}));
 export const htmlEscape = s=>String(s).replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");

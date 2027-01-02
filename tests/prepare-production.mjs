@@ -26,12 +26,12 @@ if(previews.some(p=>!p.html.includes('<meta name="robots" content="noindex, nofo
 try{
   for(const {page,file,html} of previews){
     const url=canonical+page.path;
-    const image=canonical+"assets/"+page.image;
+    const image=page.image ? canonical+"assets/"+page.image : null;
     const metadata=[
       '<link rel="canonical" href="'+esc(url)+'">',
-      ...Object.entries({"og:type":"website","og:url":url,"og:title":page.title,"og:description":page.description,"og:image":image})
+      ...Object.entries({"og:type":"website","og:url":url,"og:title":page.title,"og:description":page.description,...(image?{"og:image":image}:{})})
         .map(([k,v])=>'<meta property="'+k+'" content="'+esc(v)+'">'),
-      ...Object.entries({"twitter:card":"summary_large_image","twitter:title":page.title,"twitter:description":page.description,"twitter:image":image})
+      ...Object.entries({"twitter:card":image?"summary_large_image":"summary","twitter:title":page.title,"twitter:description":page.description,...(image?{"twitter:image":image}:{})})
         .map(([k,v])=>'<meta name="'+k+'" content="'+esc(v)+'">')
     ].join("\n");
     writeFileSync(file,html.replace('<meta name="robots" content="noindex, nofollow">','<meta name="robots" content="index, follow">\n'+metadata));
