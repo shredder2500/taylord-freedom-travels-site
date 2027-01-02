@@ -313,6 +313,18 @@ async function serve() {
     const draft=await ev("document.querySelector('#email-draft').getAttribute('href')");
     assert(draft.startsWith("mailto:dalena@taylordfreedomtravels.com?subject="));
     assert(decodeURIComponent(draft).includes("Rhine & Moselle")&&decodeURIComponent(draft).includes("Saved ideas: River cruises")&&decodeURIComponent(draft).includes("4000 USD")&&decodeURIComponent(draft).includes("Anniversary"));
+    // Ordinary clipboard action must announce from the visible accessibility tree
+    // inside the MUI modal, not only from its aria-hidden background root.
+    await pointer("#copy-quote");
+    const copyStatus=await until(()=>ev("(()=>{const local=document.querySelector('#dialog-status'),global=document.querySelector('#site-status');return local?.textContent && /^(Copied to clipboard|Text selected)/.test(local.textContent) && local.closest('[role=dialog]') && !local.closest('[aria-hidden=true]') && global.textContent==='' && local.getAttribute('aria-live')==='polite' ? local.textContent : false})()"),"quote copy announced within active dialog");
+    const dom=await call("DOM.getDocument");
+    const statusSelector=await call("DOM.querySelector",{nodeId:dom.root.nodeId,selector:"#dialog-status"});
+    const statusNode=await call("DOM.describeNode",{nodeId:statusSelector.nodeId});
+    const ax=await call("Accessibility.getPartialAXTree",{backendNodeId:statusNode.node.backendNodeId,fetchRelatives:true});
+    const axStatus=ax.nodes.find(n=>n.backendDOMNodeId===statusNode.node.backendNodeId);
+    assert(axStatus && !axStatus.ignored && axStatus.role.value==="status" && axStatus.properties.some(p=>p.name==="live"&&p.value.value==="polite"),"active dialog status exposed to accessibility API");
+    assert(ax.nodes.some(n=>!n.ignored&&n.role.value==="StaticText"&&n.name.value===copyStatus),"actual copied or selected text present in AX tree");
+    console.log("Verified active dialog clipboard status in Chrome AX:",copyStatus);
     assert.deepEqual(await ev("Object.keys(localStorage).sort()"),["tft-saved-categories-v1"]);
     await click('#edit-quote');assert(await ev("!document.querySelector('#trip-form').hidden"));
     await click('#planner .close');await until(()=>ev("!document.querySelector('[role=dialog]')"),"dialog closes");
