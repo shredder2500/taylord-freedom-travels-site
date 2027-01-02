@@ -21,6 +21,10 @@
   color:white;background:#ffffff20;text-decoration:underline;text-underline-offset:4px
 }
 
+/* Selected feedback must survive browsers' sticky :hover after a real touch. */
+.discovery-actions .MuiButton-root.shortlist-filter[aria-pressed="true"]{
+  background:var(--soft);border-color:var(--ink)
+}
 /* Unselected and saved hearts keep their semantic state when hovered or pressed. */
 @media(hover:hover) and (pointer:fine){
   .destination .MuiIconButton-root.save[aria-pressed="false"]:hover span,

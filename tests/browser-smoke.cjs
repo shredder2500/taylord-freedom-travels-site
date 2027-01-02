@@ -578,7 +578,17 @@ async function serve() {
     const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
     const inspectStyle=sel=>ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),s=getComputedStyle(e),k=e.firstElementChild&&getComputedStyle(e.firstElementChild);return {background:s.backgroundColor,color:s.color,outlineColor:s.outlineColor,outlineWidth:s.outlineWidth,outlineStyle:s.outlineStyle,border:s.borderColor,decoration:s.textDecorationLine,thickness:s.textDecorationThickness,transform:s.transform,boxShadow:s.boxShadow,child:k?{background:k.backgroundColor,color:k.color,boxShadow:k.boxShadow}:null,hover:e.matches(':hover'),active:e.matches(':active'),focus:e.matches(':focus-visible'),parent:e.closest('.closing,.service-next')?getComputedStyle(e.closest('.closing,.service-next')).backgroundColor:null}})()");
     const changed=(a,b)=>["background","color","border","decoration","thickness","transform","boxShadow","child"].some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));
-    const hoverTarget=async sel=>{await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2});await sleep(220);const before=await inspectStyle(sel);const r=await ev("(()=>{const r=document.querySelector("+JSON.stringify(sel)+").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()");await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:r.x,y:r.y});await sleep(220);const hover=await inspectStyle(sel);assert(hover.hover,"actual hovered "+sel);return {before,hover,r}};
+    const pointerMedia=()=>ev("({hover:matchMedia('(hover:hover)').matches,fine:matchMedia('(pointer:fine)').matches,coarse:matchMedia('(pointer:coarse)').matches,none:matchMedia('(pointer:none)').matches,touch:navigator.maxTouchPoints})");
+    const hoverTarget=async sel=>{
+      await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");
+      await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2});await sleep(220);
+      const before=await inspectStyle(sel);
+      const r=await ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);return {x,y,hit:hit?.outerHTML.slice(0,160),containsHit:e.contains(hit)}})()");
+      assert(!before.hover&&r.containsHit,JSON.stringify({sel,before,r}));
+      await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:r.x,y:r.y});await sleep(220);
+      const hover=await inspectStyle(sel),media=await pointerMedia();
+      assert(hover.hover,JSON.stringify({sel,media,before,hover,r}));return {before,hover,r:{x:r.x,y:r.y},hit:r.hit,media};
+    };
     const pressTarget=async(sel,r)=>{await call("Input.dispatchMouseEvent",{type:"mousePressed",x:r.x,y:r.y,button:"left",clickCount:1});await sleep(100);const active=await inspectStyle(sel);await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2,buttons:1});await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:2,y:2,button:"left",clickCount:1});assert(active.active,"pressed "+sel);return active};
     const matrix=[];
     await metrics(1440,900);
@@ -591,12 +601,56 @@ async function serve() {
       matrix.push({route:routeURL,primaryHover:contrast(a.hover.color,a.hover.background),primaryPressed:contrast(active.color,active.background)});
     }
     await call("Page.navigate",{url});await ready();
-    for(const sel of ['[data-id="ocean"] .save','.guide-faq .coastal-summary','.shortlist-filter','.hero-actions .quote-email-fallback','.contact-links a', 'footer .footer-top > a.text-link']){
-      const action=await hoverTarget(sel);assert(changed(action.before,action.hover),"visible hover feedback "+sel);if(sel.includes(".save")||sel.includes("summary")||sel.includes("shortlist")){const active=await pressTarget(sel,action.r);assert(changed(action.hover,active),"pressed feedback "+sel);}
+    // Chrome headless on Linux may expose no fine pointer, even while CDP sets
+    // DOM :hover. Test the actual device media contract rather than falsely
+    // failing correctly gated touch styling. Always exercise true touch too.
+    const stateTargets=[
+      ['[data-id="ocean"] .save',false,true],
+      ['.guide-faq .coastal-summary',false,true],
+      ['.shortlist-filter',true,true],
+      ['.hero-actions .quote-email-fallback',true,false],
+      ['.contact-links a',false,false],
+      ['footer .footer-top > a.text-link',true,false]
+    ];
+    for(const mode of ["native","touch"]){
+      if(mode==="touch")await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});
+      const media=await pointerMedia(),fine=media.hover&&media.fine;
+      if(mode==="touch")assert(!fine&&media.touch===1&&media.coarse,JSON.stringify(media));
+      for(const [sel,unconditionalHover,pressed] of stateTargets){
+        const action=await hoverTarget(sel),detail={mode,sel,media:action.media,hit:action.hit,before:action.before,hover:action.hover};
+        assert.deepEqual(action.media,media,JSON.stringify(detail));
+        assert.equal(changed(action.before,action.hover),fine||unconditionalHover,JSON.stringify(detail));
+        if(pressed||!fine){
+          const active=await pressTarget(sel,action.r);
+          assert(changed(action.before,active)&&(!pressed||changed(action.hover,active)),JSON.stringify({...detail,active}));
+        }
+        console.log("Control interaction: "+JSON.stringify({mode,sel,media,hit:action.hit,hoverChanged:changed(action.before,action.hover),pressedChecked:pressed||!fine}));
+      }
+      await pointer(".shortlist-filter");assert(await ev("document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==='true'"));
+      const selected=await hoverTarget(".shortlist-filter");
+      assert(selected.before.background!=="rgba(0, 0, 0, 0)"&&selected.hover.background!=="rgba(0, 0, 0, 0)"&&changed(selected.before,selected.hover)===fine,JSON.stringify({mode,selected}));
+      await pointer(".shortlist-filter");
+      await pointer('[data-id="ocean"] .save');const heart=await hoverTarget('[data-id="ocean"] .save');
+      assert.equal(heart.before.child.background!==heart.hover.child.background,fine,JSON.stringify({mode,heart}));
+      const heartPressed=await pressTarget('[data-id="ocean"] .save',heart.r);assert(changed(heart.before,heartPressed)&&changed(heart.hover,heartPressed),JSON.stringify({mode,heart,heartPressed}));
+      await pointer('[data-id="ocean"] .save');
     }
-    await pointer(".shortlist-filter");assert(await ev("document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==='true'"));
-    const selected=await hoverTarget(".shortlist-filter");assert(selected.before.background!=="rgba(0, 0, 0, 0)"&&selected.hover.background!=="rgba(0, 0, 0, 0)"&&changed(selected.before,selected.hover),"selected filter keeps visible background while hovered");await pointer(".shortlist-filter");
-    await pointer('[data-id="ocean"] .save');const heart=await hoverTarget('[data-id="ocean"] .save');assert(heart.before.child.background!==heart.hover.child.background,"selected heart has separate hover state");await pointer('[data-id="ocean"] .save');
+    // Real mobile touch creates sticky DOM :hover even with hover:none.
+    // The saved view and heart must remain visually selected after touch ends.
+    await metrics(390,844,true);
+    await until(()=>ev("innerWidth===390&&innerHeight===844"),"touch-selected viewport");
+    const touchFilter=".shortlist-filter",touchHeart='[data-id="ocean"] .save';
+    await tap(touchFilter);
+    await until(()=>ev("document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==='true' && !document.querySelector('.shortlist-filter').matches(':active')"),"real touch selects saved view and releases press");
+    const touchSelected=await inspectStyle(touchFilter);assert(touchSelected.background!=="rgba(0, 0, 0, 0)",JSON.stringify({touchSelected,media:await pointerMedia()}));
+    await tap(touchFilter);await until(()=>ev("document.querySelector('.destinations').dataset.filter==='all'"),"real touch returns to all");
+    const touchHeartIdle=await inspectStyle(touchHeart);await tap(touchHeart);
+    await until(()=>ev("document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='true' && !document.querySelector('[data-id=ocean] .save').matches(':active')"),"real touch saves heart and releases press");
+    const touchHeartSelected=await inspectStyle(touchHeart);assert(touchHeartSelected.child.background!==touchHeartIdle.child.background,JSON.stringify({touchHeartIdle,touchHeartSelected,media:await pointerMedia()}));
+    await tap(touchHeart);await until(()=>ev("document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='false'"),"real touch clears heart");
+    console.log("Real mobile touch selected filter and heart: "+JSON.stringify({media:await pointerMedia(),touchSelected,touchHeartSelected}));
+    await metrics(1440,900);
+    await call("Emulation.setTouchEmulationEnabled",{enabled:false});
     await pointer(".hero-actions .quote-email-fallback");await until(()=>ev("Boolean(document.querySelector('#planner'))"),"interaction form open");const border=await ev("getComputedStyle(document.querySelector('#planner .MuiOutlinedInput-notchedOutline')).borderColor");assert(contrast(border,"rgb(255,255,255)")>=3&&contrast(border,"rgb(255,248,243)")>=3,"input border contrast");await pointer("#planner .close");
     console.log("Dark CTA interaction contrast: "+JSON.stringify(matrix));
     // Deliberate missing path is still HTTP404; branded recovery never pretends success.
