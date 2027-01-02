@@ -577,7 +577,16 @@ async function serve() {
     const luminance=c=>rgb(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
     const contrast=(a,b)=>(Math.max(luminance(a),luminance(b))+.05)/(Math.min(luminance(a),luminance(b))+.05);
     const inspectStyle=sel=>ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),s=getComputedStyle(e),k=e.firstElementChild&&getComputedStyle(e.firstElementChild);return {background:s.backgroundColor,color:s.color,outlineColor:s.outlineColor,outlineWidth:s.outlineWidth,outlineStyle:s.outlineStyle,border:s.borderColor,decoration:s.textDecorationLine,thickness:s.textDecorationThickness,transform:s.transform,boxShadow:s.boxShadow,child:k?{background:k.backgroundColor,color:k.color,boxShadow:k.boxShadow}:null,hover:e.matches(':hover'),active:e.matches(':active'),focus:e.matches(':focus-visible'),parent:e.closest('.closing,.service-next')?getComputedStyle(e.closest('.closing,.service-next')).backgroundColor:null}})()");
-    const changed=(a,b)=>["background","color","border","decoration","thickness","transform","boxShadow","child"].some(k=>JSON.stringify(a[k])!==JSON.stringify(b[k]));
+    // Chromium can serialize the endpoint of an opaque color transition as
+    // rgba(..., 1) before returning to rgb(...). Compare its exact visual value.
+    const opaqueColor=s=>typeof s==="string"?s.replace(/rgba\((\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*1(?:\.0+)?\)/g,"rgb($1, $2, $3)"):s;
+    const serializeStyle=v=>JSON.stringify(v,(_key,value)=>opaqueColor(value));
+    const changed=(a,b)=>["background","color","border","decoration","thickness","transform","boxShadow","child"].some(k=>serializeStyle(a[k])!==serializeStyle(b[k]));
+    assert(!changed({background:"rgba(228, 242, 242, 1)"},{background:"rgb(228, 242, 242)"}));
+    assert(changed({background:"rgba(228, 242, 242, 0.99)"},{background:"rgb(228, 242, 242)"}));
+    assert(changed({background:"rgba(228, 242, 242, 0)"},{background:"rgb(228, 242, 242)"}));
+    assert(changed({background:"rgb(228, 242, 242)"},{background:"rgb(227, 242, 242)"}));
+    assert(!changed({child:{boxShadow:"rgba(33, 91, 142, 1) 0px 0px 0px 2px"}},{child:{boxShadow:"rgb(33, 91, 142) 0px 0px 0px 2px"}}));
     const pointerMedia=()=>ev("({hover:matchMedia('(hover:hover)').matches,fine:matchMedia('(pointer:fine)').matches,coarse:matchMedia('(pointer:coarse)').matches,none:matchMedia('(pointer:none)').matches,touch:navigator.maxTouchPoints})");
     const hoverTarget=async sel=>{
       await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");
@@ -631,7 +640,7 @@ async function serve() {
       assert(selected.before.background!=="rgba(0, 0, 0, 0)"&&selected.hover.background!=="rgba(0, 0, 0, 0)"&&changed(selected.before,selected.hover)===fine,JSON.stringify({mode,selected}));
       await pointer(".shortlist-filter");
       await pointer('[data-id="ocean"] .save');const heart=await hoverTarget('[data-id="ocean"] .save');
-      assert.equal(heart.before.child.background!==heart.hover.child.background,fine,JSON.stringify({mode,heart}));
+      assert.equal(opaqueColor(heart.before.child.background)!==opaqueColor(heart.hover.child.background),fine,JSON.stringify({mode,heart}));
       const heartPressed=await pressTarget('[data-id="ocean"] .save',heart.r);assert(changed(heart.before,heartPressed)&&changed(heart.hover,heartPressed),JSON.stringify({mode,heart,heartPressed}));
       await pointer('[data-id="ocean"] .save');
     }
@@ -646,7 +655,7 @@ async function serve() {
     await tap(touchFilter);await until(()=>ev("document.querySelector('.destinations').dataset.filter==='all'"),"real touch returns to all");
     const touchHeartIdle=await inspectStyle(touchHeart);await tap(touchHeart);
     await until(()=>ev("document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='true' && !document.querySelector('[data-id=ocean] .save').matches(':active')"),"real touch saves heart and releases press");
-    const touchHeartSelected=await inspectStyle(touchHeart);assert(touchHeartSelected.child.background!==touchHeartIdle.child.background,JSON.stringify({touchHeartIdle,touchHeartSelected,media:await pointerMedia()}));
+    const touchHeartSelected=await inspectStyle(touchHeart);assert(opaqueColor(touchHeartSelected.child.background)!==opaqueColor(touchHeartIdle.child.background),JSON.stringify({touchHeartIdle,touchHeartSelected,media:await pointerMedia()}));
     await tap(touchHeart);await until(()=>ev("document.querySelector('[data-id=ocean] .save').getAttribute('aria-pressed')==='false'"),"real touch clears heart");
     console.log("Real mobile touch selected filter and heart: "+JSON.stringify({media:await pointerMedia(),touchSelected,touchHeartSelected}));
     await metrics(1440,900);
