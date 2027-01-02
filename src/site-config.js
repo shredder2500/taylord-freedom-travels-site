@@ -11,7 +11,7 @@ export const siteLinks = Object.freeze({
   ritzCarltonYachtCollection: "https://www.ritzcarltonyachtcollection.com/?insider=dd8rj-dalena-taylor",
 });
 // Publication requires owner approval of an actual testimonial route.
-export const testimonialEmailApproved = false;
+export const testimonialEmailApproved = true;
 export const testimonialEmail = "mailto:dalena@taylordfreedomtravels.com?subject=" + encodeURIComponent("Travel testimonial") + "&body=" + encodeURIComponent("Hello Dalena,\r\n\r\nMy travel planning experience:\r\n\r\nMay Taylor’d Freedom Travels publish this testimonial? Yes / No\r\nName I authorize for publication (if yes):\r\n\r\nThank you!");
 export const socialLinks = Object.freeze({
   Facebook: "https://www.facebook.com/share/1CJjx3WXYX/?mibextid=wwXIfr",
