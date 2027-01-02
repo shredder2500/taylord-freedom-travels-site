@@ -15,6 +15,7 @@ Supply original, uncropped files; keep important subjects centered and leave roo
 | All-inclusive resorts | resort-card-{480,800}.webp (supplied and confirmed) | At least 1200 × 960 | 5:4 |
 | Couples’ trips | couples-card-{480,800}.webp (supplied) | At least 1200 × 960 | 5:4 |
 | Hawaii vacations | hawaii-card-{480,800}.webp (supplied) | At least 1200 x 960 | 5:4 |
+| Europe & Mediterranean | europe-card-{480,800}.webp (supplied) | At least 1200 x 960 | 5:4 |
 | Alaska vacations | alaska-card-{480,800}.webp (supplied and confirmed) | At least 1200 x 960 | 5:4 |
 | Dalena portrait (hero avatar and advisor profile) | dalena-portrait-{320,443}.webp | Existing supplied identity photo is also used on Dalena’s business card. An original uncropped head-and-shoulders file at least 800 × 1000 is preferable if available. | Circular avatar and portrait arch |
 | Brand mark and favicon | taylord-logo-{144,192}.webp, favicon-48.png | Existing business logo; not a travel photograph. Retain unless the owner supplies a replacement. | Square transparent logo |
@@ -23,7 +24,7 @@ The hero landscape crop is derived from the 1980 x 3520 owner original. The coup
 
 ## Production photo acceptance
 
-- [ ] Confirm supplied originals for all eight travel roles and retain a record of supplier/photographer permission for use on this website.
+- [ ] Confirm supplied originals for all nine travel roles and retain a record of supplier/photographer permission for use on this website.
 - [ ] Confirm the currently supplied Dalena portrait or replace it with a business-authorized higher-resolution original.
 - [ ] Generate responsive WebP files for the intended crop and update the source credits and alternative text to match the approved photographs. Keep the responsive hero preload in index.html in sync with the hero image srcSet and sizes in src/content.jsx.
 - [ ] Validate the desktop, tablet and mobile crops with visible subjects, no hidden focal points, no unintended brand marks, and no horizontal category carousel.

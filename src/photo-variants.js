@@ -7,6 +7,7 @@ export const photoVariants = Object.freeze({
   couples: ["couples-card-480.webp","couples-card-800.webp"],
   hawaii: ["hawaii-card-480.webp","hawaii-card-800.webp"],
   alaska: ["alaska-card-480.webp","alaska-card-800.webp"],
+  europe: ["europe-card-480.webp","europe-card-800.webp"],
 });
 
 // Required launch photo roles. Omitted preview media are intentionally text-only.
