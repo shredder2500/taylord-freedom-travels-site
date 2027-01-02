@@ -4,5 +4,7 @@ export const serviceRoutes = Object.freeze({
   yacht: "luxury-yacht-cruises",
   resort: "all-inclusive-resorts",
   couples: "couples-trips",
+  hawaii: "hawaii",
+  alaska: "alaska",
 });
 export const servicePath = id => "travel/" + serviceRoutes[id] + "/";

@@ -49,4 +49,4 @@ try{
   for(const {file,html} of previews)writeFileSync(file,html); // failed candidate stays non-indexable
   throw error;
 }
-console.log("Prepared separate six-page dist-production directory after static and browser verification. Nothing deployed. Preview dist/ is unchanged.");
+console.log("Prepared separate eight-page dist-production directory after static and browser verification. Nothing deployed. Preview dist/ is unchanged.");

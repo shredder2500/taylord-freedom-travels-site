@@ -48,5 +48,25 @@ export const trips = {
       ["Plan around both of you", "Discuss dates, total budget, travel time and any special-occasion arrangements you would like confirmed before making a decision."],
     ],
     checks: ["Decide which experiences matter most to both travelers.", "Compare travel time and total cost, including extras.", "Confirm room details and any special-occasion arrangements."]
+  },
+  hawaii: {
+    name: "Hawaii vacations", style: "Hawaii vacation",
+    intro: "Make room for the beaches, scenery and island experiences you value most. Dalena can help shape a Hawaii vacation around your pace, budget and preferences.",
+    sections: [
+      ["Choose your islands", "Discuss whether to stay on one island or explore more than one, and how much time you want for beaches, activities and relaxation."],
+      ["Where to stay", "Compare accommodation location, amenities, transportation and time spent traveling to the places you want to experience."],
+      ["Plan respectful experiences", "Discuss local guidance, wildlife viewing from a safe distance, accessibility, and which tours or activities suit your interests."]
+    ],
+    checks: ["Compare flights, transfers and accommodation costs.", "Confirm local requirements and transportation plans.", "Review inclusions, activity availability and cancellation terms."]
+  },
+  alaska: {
+    name: "Alaska vacations", style: "Alaska vacation",
+    intro: "From dramatic scenery to time outdoors, plan an Alaska experience that matches your interests and travel pace, whether by cruise or on land.",
+    sections: [
+      ["Cruise or land", "Discuss whether a cruise, land stay or combination suits your preferred pace, departure plans and time available."],
+      ["Scenery and activities", "Compare wildlife viewing, glaciers, scenic outings and other experiences based on your interests, mobility and seasonal conditions."],
+      ["Travel practicalities", "Consider weather, clothing, transportation, accommodation and the amount of time spent between destinations."]
+    ],
+    checks: ["Compare seasonal conditions and itinerary options.", "Check what excursions, transportation and meals are included.", "Review accessibility, activity requirements and cancellation terms."]
   }
 };

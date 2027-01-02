@@ -2,8 +2,8 @@ import {readFileSync, existsSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
-import {siteLinks, verifiedHttps} from "../src/site-config.js";
-import {photoVariants} from "../src/photo-variants.js";
+import {siteLinks, verifiedHttps, testimonialEmail, testimonialEmailApproved} from "../src/site-config.js";
+import {photoVariants, previewPhotoOmissions} from "../src/photo-variants.js";
 import {launchPages,htmlEscape as esc} from "./launch-pages.mjs";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -24,12 +24,23 @@ const validCanonical=canonical && receipt.canonical===canonical && canonical.end
 require(validCanonical,"Confirm exact HTTPS canonical URL ending in / on the approved commercial host or final domain.");
 for(const [role,files] of Object.entries(photoVariants)){
   const entry=receipt.photos?.[role];
+  const omitted=previewPhotoOmissions.includes(role);
+  if(omitted){
+    require(["resort","alaska"].includes(role) && entry?.suppliedBy==="Dalena Taylor" && entry?.textOnlyApproved===true && entry?.originalSha256==null && entry?.variants==null,role+": missing explicit owner approval for text-only presentation; supply approved role photo or approve omission.");
+    for(const name of files){
+      require(!existsSync(resolve(root,"public/assets",name)),name+": an omitted role must have no source photograph.");
+      if(!inputsOnly)require(!existsSync(resolve(dist,"assets",name)),name+": an omitted role must have no built photograph.");
+    }
+    continue;
+  }
+  require(entry?.textOnlyApproved!==true,role+": photographed role cannot use text-only receipt.");
+  require(entry?.originalSha256!=="47cbbabb8f99670173b2b27e13ecbec9a6e9795e2324c63965ae12c11d84ac2a",role+": rejected cruise photo original.");
   require(entry?.suppliedBy==="Dalena Taylor" && entry?.permissionConfirmed===true && /^[a-f0-9]{64}$/.test(entry?.originalSha256||""),role+": missing Dalena original/permission receipt.");
   for(const name of files) {
     const source=resolve(root,"public/assets",name),built=resolve(dist,"assets",name);
     if(!existsSync(source)||(!inputsOnly&&!existsSync(built))){failures.push(name+": required source or built file missing.");continue;}
     const digest=hash(source);
-    require(!Object.values(old).includes(digest),name+": unchanged preview image.");
+    require(![...Object.values(old),"6de6f0de8205c41388e19830054d338afbf78e5e9c00dd69b00f28efc869d7e5","c404acbdac1f7d742a1b46f11b7be699d76e9cb6812412fda742ebb8862debb4"].includes(digest),name+": unchanged preview image.");
     require(entry?.variants?.[name]===digest,name+": source bytes differ from approved receipt.");
     if(!inputsOnly)require(hash(built)===digest,name+": built image bytes differ from approved source.");
   }
@@ -39,9 +50,16 @@ for(const name of Object.keys(old).filter(name=>!activeFiles.has(name))){
   require(!existsSync(resolve(root,"public/assets",name)),name+": obsolete preview file remains in source.");
   if(!inputsOnly)require(!existsSync(resolve(dist,"assets",name)),name+": obsolete preview file remains in built output.");
 }
-const requiredLinks=["inquiryForm","cruiseInquiryForm","resortInquiryForm","alaskaInquiryForm","hawaiiInquiryForm","ritzCarltonYachtCollection"];
+const requiredLinks=["testimonialForm","inquiryForm","cruiseInquiryForm","resortInquiryForm","alaskaInquiryForm","hawaiiInquiryForm","ritzCarltonYachtCollection"];
 const optionalLinks=new Set(["cruiseGuide","amaWaterways"]);
 for(const key of new Set([...requiredLinks,...optionalLinks,...Object.keys(siteLinks)])) {
+  if(key==="testimonialForm" && siteLinks[key]===null){
+    const entry=receipt.links?.testimonialEmail;
+    require(testimonialEmailApproved===true && entry?.address===decodeURIComponent(new URL(testimonialEmail).pathname) && entry?.ownerVerified===true && entry?.readOnlyChecked===true,"Testimonial: missing exact owner-approved email destination or verified HTTPS submission form.");
+    require(receipt.links?.testimonialForm==null,"Testimonial: stale form receipt while email is configured.");
+    continue;
+  }
+  if(key==="testimonialForm")require(receipt.links?.testimonialEmail==null && testimonialEmailApproved===false,"Testimonial: remove stale email approval when using a form.");
   if(optionalLinks.has(key) && siteLinks[key]===null){
     require(receipt.links?.[key]==null,key+": optional resource is hidden; remove stale or mismatched approval receipt.");
     continue;
@@ -66,7 +84,7 @@ if(!inputsOnly){
   }
   const sitemap=existsSync(resolve(dist,"sitemap.xml"))?read(resolve(dist,"sitemap.xml")):"";
   const locs=[...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]);
-  require(validCanonical && JSON.stringify(locs)===JSON.stringify(launchPages.map(page=>esc(canonical+page.path))),"Built sitemap must list precisely the six canonical route URLs.");
+  require(validCanonical && JSON.stringify(locs)===JSON.stringify(launchPages.map(page=>esc(canonical+page.path))),"Built sitemap must list precisely the eight canonical route URLs.");
   if(validCanonical && new URL(canonical).pathname==="/"){
     const robots=existsSync(resolve(dist,"robots.txt"))?read(resolve(dist,"robots.txt")):"";
     require(robots.includes("Sitemap: "+canonical+"sitemap.xml") && !/^\s*Disallow:\s*\/\s*$/im.test(robots),"Root robots.txt must permit crawling and point to canonical sitemap.");
@@ -75,4 +93,4 @@ if(!inputsOnly){
 if(failures.length){
   console.error("NOT READY FOR PRODUCTION ("+failures.length+" checks):\n- "+failures.join("\n- "));
   process.exitCode=1;
-} else console.log(inputsOnly?"Approved photo and link input receipts match source.":"Static six-page production preflight passed: approved photo bytes, link receipts, canonical/share metadata and sitemap. Browser, accessibility, live HTTPS and final owner release checks remain required.");
+} else console.log(inputsOnly?"Approved photo and link input receipts match source.":"Static eight-page production preflight passed: approved photo bytes, link receipts, canonical/share metadata and sitemap. Browser, accessibility, live HTTPS and final owner release checks remain required.");

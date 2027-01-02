@@ -5,4 +5,9 @@ export const photoVariants = Object.freeze({
   yacht: ["yacht-card-392.webp"],
   resort: ["resort-card-480.webp","resort-card-800.webp"],
   couples: ["couples-card-480.webp","couples-card-800.webp"],
+  hawaii: ["hawaii-card-480.webp","hawaii-card-800.webp"],
+  alaska: ["alaska-card-480.webp","alaska-card-800.webp"],
 });
+
+// Required launch photo roles. Omitted preview media are intentionally text-only.
+export const previewPhotoOmissions = Object.freeze(["resort","alaska"]);

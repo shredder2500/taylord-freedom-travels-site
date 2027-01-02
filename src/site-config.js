@@ -5,10 +5,14 @@ export const siteLinks = Object.freeze({
   resortInquiryForm: "https://myatlasgo.com/form/gy5lpu7pjrea",
   alaskaInquiryForm: "https://myatlasgo.com/form/o48cakfxuima",
   hawaiiInquiryForm: "https://myatlasgo.com/form/p4uu1bj3d2fw",
+  testimonialForm: null,
   cruiseGuide: null,
   amaWaterways: null,
   ritzCarltonYachtCollection: "https://www.ritzcarltonyachtcollection.com/?insider=dd8rj-dalena-taylor",
 });
+// Publication requires owner approval of an actual testimonial route.
+export const testimonialEmailApproved = false;
+export const testimonialEmail = "mailto:dalena@taylordfreedomtravels.com?subject=" + encodeURIComponent("Travel testimonial") + "&body=" + encodeURIComponent("Hello Dalena,\r\n\r\nMy travel planning experience:\r\n\r\nMay Taylor’d Freedom Travels publish this testimonial? Yes / No\r\nName I authorize for publication (if yes):\r\n\r\nThank you!");
 export const socialLinks = Object.freeze({
   Facebook: "https://www.facebook.com/share/1CJjx3WXYX/?mibextid=wwXIfr",
   Instagram: "https://instagram.com/taylordfreedomtravels",
@@ -25,6 +29,8 @@ export function verifiedHttps(value) {
 }
 export function inquiryFor(tripId) {
   const specific = ["ocean","river","yacht"].includes(tripId) ? siteLinks.cruiseInquiryForm
-    : tripId==="resort" ? siteLinks.resortInquiryForm : null;
+    : tripId==="resort" ? siteLinks.resortInquiryForm
+    : tripId==="hawaii" ? siteLinks.hawaiiInquiryForm
+    : tripId==="alaska" ? siteLinks.alaskaInquiryForm : null;
   return verifiedHttps(specific) || verifiedHttps(siteLinks.inquiryForm);
 }

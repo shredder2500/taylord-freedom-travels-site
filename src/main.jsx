@@ -5,12 +5,12 @@ import {
   Button, IconButton, Card, Dialog, TextField, Checkbox,
   FormControlLabel, Snackbar, Accordion, AccordionSummary, AccordionDetails
 } from "@mui/material";
-import { Hero, Advisor, Process, PlanningGuide, Resources, PrivacyInformation, Closing, Footer } from "./content.jsx";
+import { Hero, Advisor, Process, PlanningGuide, Resources, Testimonials, PrivacyInformation, Closing, Footer } from "./content.jsx";
 import { trips } from "./trips.js";
 import { servicePath, serviceRoutes } from "./service-routes.js";
 import { QuoteAction } from "./quote-action.jsx";
 import { inquiryFor, siteLinks, verifiedHttps } from "./site-config.js";
-import { photoVariants } from "./photo-variants.js";
+import { photoVariants, previewPhotoOmissions } from "./photo-variants.js";
 import "./style.css";
 import "./editorial.css";
 import "./visitor.css";
@@ -40,9 +40,11 @@ const cards = [
   { id: "ocean", category: "cruise", image: "ocean-card-480.webp", width:640,height:480, alt: "Sunset over the ocean viewed from a cruise balcony", description: "Explore several ports from one comfortable home at sea." },
   { id: "river", category: "cruise", image: "river-card-480.webp", width:640,height:537, alt: "River cruise ship moored beside a waterfront town", description: "Discover historic towns and landscapes at a gentler pace." },
   { id: "yacht", category: "cruise", image: "yacht-card-392.webp", width:392,height:490, alt: "Luxury yacht docked alongside a coastal town", description: "Sail intimate coastal itineraries on smaller ships." },
-  { id: "resort", category: "resort", image: "resort-card-480.webp", imageSet: "./assets/resort-card-480.webp 480w, ./assets/resort-card-800.webp 800w", width:800,height:640, alt: "A red drink in a stemmed glass overlooking turquoise coastal water", description: "Relax with dining and activities at a resort that fits." },
-  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", width:800,height:640, alt: "Two people relaxing on a sandy beach as the sun sets over the ocean", description: "A honeymoon, anniversary or simply time for two." }
-];
+  { id: "resort", category: "resort", image: "resort-card-480.webp", neutral: "Resort stays", width:800,height:640, alt: "A resort getaway", description: "Relax with dining and activities at a resort that fits." },
+  { id: "couples", category: "couples", image: "couples-card-480.webp", imageSet: "./assets/couples-card-480.webp 480w, ./assets/couples-card-800.webp 800w", width:800,height:640, alt: "Two people relaxing on a sandy beach as the sun sets over the ocean", description: "A honeymoon, anniversary or simply time for two." },
+  {id:"hawaii", category:"destination", image:"hawaii-card-480.webp",width:800,height:640,alt:"A sea turtle resting on a sandy beach in Hawaii",description:"Explore island experiences, beaches and time to unwind."},
+  {id:"alaska", category:"destination", image:"alaska-card-480.webp",neutral:"Explore the outdoors",width:800,height:640,alt:"Alaska travel inspiration",description:"Plan scenic adventures, wildlife and time outdoors."}
+].map(card=>({...card,image:previewPhotoOmissions.includes(card.id)?null:card.image}));
 const photoSrcSet = (id,base="./") => photoVariants[id].map(name=>base+"assets/"+name+" "+name.match(/-(\d+)\.webp$/)[1]+"w").join(", ");
 const initialForm = {
   name: "", email: "", occasion: "", style: "Open to ideas", destination: "", when: "Flexible",
@@ -57,7 +59,7 @@ const readSaved = () => {
 };
 const initialSaved = () => readSaved() ?? new Set();
 const savedNames = saved => Object.keys(trips).filter(id => saved.has(id)).map(id => trips[id].name);
-const shareText = saved => "Travel styles I’m interested in with Taylor’d Freedom Travels:\n" + Object.keys(trips).filter(id=>saved.has(id)).map(id=>trips[id].name+" — "+new URL(siteRoot+servicePath(id),window.location.href).href).join("\n");
+const shareText = saved => "Travel ideas I’m interested in with Taylor’d Freedom Travels:\n" + Object.keys(trips).filter(id=>saved.has(id)).map(id=>trips[id].name+" — "+new URL(siteRoot+servicePath(id),window.location.href).href).join("\n");
 function draftMessage(fields, saved) {
   const entries = [
     ["Trip type", "style"], ["Destination", "destination"], ["When", "when"], ["Travelers", "travelers"],
@@ -144,18 +146,18 @@ function Discovery({ saved, toggleSave, openCompare, announce }) {
     }
   };
   return <section id="discover" className="discovery" aria-labelledby="discovery-title">
-    <div className="section-heading"><div><h2 id="discovery-title">Our travel specialties.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart to save a travel style."}</p><Button ref={savedFilterRef} type="button" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => setFilter(filter === "saved" ? "all" : "saved")}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
+    <div className="section-heading"><div><h2 id="discovery-title">Our travel specialties.</h2></div><div className="discovery-actions"><p>{filter === "saved" ? (saved.size ? "Tap a filled heart to remove it." : "Your shortlist is empty.") : "Tap a heart to save an idea."}</p><Button ref={savedFilterRef} type="button" className="shortlist-filter" aria-pressed={filter === "saved"} aria-controls="trip-cards" onClick={() => setFilter(filter === "saved" ? "all" : "saved")}>Saved ideas (<span id="saved-count">{saved.size}</span>)</Button></div></div>
     <div className="destinations" id="trip-cards" data-filter={filter}>
-      {cards.map(card => <Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter === "saved" && !saved.has(card.id)}>
-        <div className="card-photo"><img src={"./assets/" + card.image} srcSet={photoSrcSet(card.id)} sizes="(max-width: 360px) 88vw, (max-width: 850px) 43vw, (max-width: 1120px) 29vw, 18vw" alt={card.alt} loading="lazy" decoding="async" />
+      {cards.map(card => <React.Fragment key={card.id}>{card.id==="hawaii" && filter==="all" && <h3 className="destination-heading">Destinations to explore.</h3>}<Card component="article" elevation={0} key={card.id} className="destination" data-category={card.category} data-id={card.id} hidden={filter === "saved" && !saved.has(card.id)}>
+        <div className={"card-photo"+(!card.image?" text-only-photo":"")}>{card.image?<img src={"./assets/" + card.image} srcSet={photoSrcSet(card.id)} sizes="(max-width: 360px) 88vw, (max-width: 850px) 43vw, 18vw" alt={card.alt} loading="lazy" decoding="async" />:<span className="text-only-label" aria-hidden="true">{card.neutral}</span>}
           <IconButton className="save" aria-label={(saved.has(card.id) ? "Remove " : "Save ") + trips[card.id].name} aria-pressed={saved.has(card.id)} onClick={() => { if (filter === "saved") savedFilterRef.current?.focus(); toggleSave(card.id); }}><span aria-hidden="true">{saved.has(card.id) ? "♥" : "♡"}</span></IconButton>
         </div>
         <div className="card-copy"><h3>{trips[card.id].name}</h3><p className="card-description">{card.description}</p>
         <Button component="a" href={siteRoot+servicePath(card.id)} className="card-open" data-detail={card.id} aria-label={"Explore " + trips[card.id].name}>Explore <span aria-hidden="true">→</span></Button></div>
-      </Card>)}
+      </Card></React.Fragment>)}
     </div>
-    {filter === "saved" && !saved.size && <div className="shortlist-empty"><p>No saved ideas yet. Explore travel styles and save the ones that interest you.</p><Button type="button" className="text-link" onClick={() => {setFilter("all"); savedFilterRef.current?.focus();}}>Browse all trips</Button></div>}
-    <div className="inspiration-tools" hidden={!saved.size}><div className="saved-summary"><strong>Your shortlist</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Save ideas to compare or share."}</span>{saved.size > 0 && filter !== "saved" && <Button type="button" className="text-link shortlist-view" onClick={showSaved}>View saved ideas</Button>}</div><div className="saved-actions"><Button type="button" className="text-link" data-compare hidden={saved.size<2} disabled={saved.size<2} onClick={openCompare}>Compare trip styles</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share saved ideas</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
+    {filter === "saved" && !saved.size && <div className="shortlist-empty"><p>No saved ideas yet. Explore travel ideas and save the ones that interest you.</p><Button type="button" className="text-link" onClick={() => {setFilter("all"); savedFilterRef.current?.focus();}}>Browse all trips</Button></div>}
+    <div className="inspiration-tools" hidden={!saved.size}><div className="saved-summary"><strong>Your shortlist</strong><span>{saved.size >= 2 ? "Compare or share your favorites." : saved.size === 1 ? "Save one more to compare, or share this idea." : "Save ideas to compare or share."}</span>{saved.size > 0 && filter !== "saved" && <Button type="button" className="text-link shortlist-view" onClick={showSaved}>View saved ideas</Button>}</div><div className="saved-actions"><Button type="button" className="text-link" data-compare hidden={saved.size<2} disabled={saved.size<2} onClick={openCompare}>Compare travel ideas</Button><Button type="button" className="text-link" data-share disabled={!saved.size} onClick={prepareShare}>Share saved ideas</Button></div><div id="share-output" hidden={!showShare || !saved.size}>
         <Field label="Your shortlist" id="share-text" value={shareText(saved)} readOnly rows={4} inputRef={shareRef} />
         <Button type="button" className="secondary" id="copy-share" onClick={copy}>{copyLabel}</Button>
       </div>
@@ -169,12 +171,12 @@ function ServicePage({id,saved,toggleSave,onPlan}) {
   const card=cards.find(c=>c.id===id);
   return <article className="service-page" aria-labelledby="service-title">
     <nav aria-label="Breadcrumb" className="service-breadcrumb"><a href={siteRoot+"#discover"}>All travel types</a><span aria-hidden="true"> / </span><span aria-current="page">{trip.name}</span></nav>
-    <section className="service-hero">
+    <section className={"service-hero"+(!card.image?" service-hero--text":"")}>
       <div className="service-intro"><p className="eyebrow">Personalized travel planning</p><div className="service-heading"><h1 id="service-title">{trip.name}</h1><IconButton type="button" className="service-save" aria-label={(saved.has(id) ? "Remove " : "Save ") + trip.name + (saved.has(id) ? " from saved ideas" : "")} title={saved.has(id) ? "Remove from saved ideas" : "Save travel style"} aria-pressed={saved.has(id)} onClick={()=>toggleSave(id)}><span aria-hidden="true">{saved.has(id) ? "♥" : "♡"}</span></IconButton></div><p>{trip.intro}</p>
         <div className="service-actions"><QuoteAction tripId={id} id="detail-plan" aria-label={(inquiryFor(id)?"Request a custom quote":"Start planning")+" — discuss "+trip.name+" with Dalena"} onEmail={event=>onPlan(event,id)}/></div>
         <p className="service-contact">Prefer a phone call? <a href="tel:+16562253636">Call (656) 225-3636</a>.</p>
       </div>
-      <div className="service-image"><img src={siteRoot+"assets/"+card.image} srcSet={photoSrcSet(id,siteRoot)} sizes="(max-width: 760px) calc(100vw - 48px), 50vw" width={card.width||800} height={card.height||640} alt={card.alt}/></div>
+      {card.image && <div className="service-image"><img src={siteRoot+"assets/"+card.image} srcSet={photoSrcSet(id,siteRoot)} sizes="(max-width: 760px) calc(100vw - 48px), 50vw" width={card.width||800} height={card.height||640} alt={card.alt}/></div>}
     </section>
     <section className="service-planning" aria-labelledby="service-planning-title"><h2 id="service-planning-title">Plan the details with Dalena.</h2><div className="service-planning-grid">
       {trip.sections.map(([title,copy])=><section key={title}><h3>{title}</h3><p>{copy}</p></section>)}
@@ -186,7 +188,7 @@ function ServicePage({id,saved,toggleSave,onPlan}) {
 }
 function Comparison({ saved, onPlan, titleRef }) {
   const ids = Object.keys(trips).filter(id => saved.has(id));
-  return <><h2 id="compare-title" tabIndex={-1} ref={titleRef}>Compare your travel styles.</h2>
+  return <><h2 id="compare-title" tabIndex={-1} ref={titleRef}>Compare your travel ideas.</h2>
     <div id="comparison-copy">
       {ids.length >= 2 ? <>
         <p>Compare how each trip might feel and what to ask about before requesting a quote.</p>
@@ -354,7 +356,7 @@ function App() {
       {serviceId ? <ServicePage id={serviceId} saved={saved} toggleSave={toggleSave} onPlan={openPlanner}/> : <>
       <Hero onPlan={openPlanner}/>
       <Discovery saved={saved} toggleSave={toggleSave} openCompare={e=>{if(saved.size>=2)open({type:"comparison"},e)}} announce={announce}/>
-      <Advisor onPlan={openPlanner}/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><PrivacyInformation/><Closing onPlan={openPlanner}/>
+      <Advisor onPlan={openPlanner}/><Testimonials/><Process onPlan={openPlanner}/><PlanningGuide/><Resources/><PrivacyInformation/><Closing onPlan={openPlanner}/>
       </>}
     </main>
     <Footer siteRoot={siteRoot}/>

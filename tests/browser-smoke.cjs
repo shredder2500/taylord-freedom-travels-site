@@ -79,7 +79,7 @@ async function serve() {
     }
     async function shortlistWitness(action, name) {
       const state=(count,ids,pressed)=>until(()=>ev("document.querySelector('#saved-count').textContent==="+JSON.stringify(String(count))+" && document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==="+JSON.stringify(String(pressed))+" && JSON.stringify([...document.querySelectorAll('.destination:not([hidden])')].map(c=>c.dataset.id))==="+JSON.stringify(JSON.stringify(ids))),"shortlist state: "+name+" count "+count+" filter "+pressed);
-      const all=["ocean","river","yacht","resort","couples"];
+      const all=["ocean","river","yacht","resort","couples","hawaii","alaska"];
       await action(".shortlist-filter");await state(0,[],true);
       assert(await ev("document.querySelector('.shortlist-empty').textContent.includes('No saved ideas yet') && document.querySelector('.discovery-actions p').textContent.includes('empty')"));
       await action(".shortlist-empty button");await state(0,all,false);
@@ -103,12 +103,12 @@ async function serve() {
       await action(".shortlist-empty button");await state(0,all,false);
     }
     const quoteMetrics=()=>ev("(()=>{const p=document.querySelector('#planner').getBoundingClientRect(),f=document.querySelector('#trip-form').getBoundingClientRect(),b=document.querySelector('#trip-form button[type=submit]').getBoundingClientRect();return {viewport:innerHeight,paperHeight:p.height,formHeight:f.height,submitTop:b.top,submitBottom:b.bottom,moreExpanded:document.querySelector('#quote-more-summary').getAttribute('aria-expanded')}})()");
-    const ready=()=>until(()=>ev("document.readyState==='complete' && document.querySelectorAll('.destination').length===5 && document.fonts.status==='loaded'"),"document and Montserrat loaded");
+    const ready=()=>until(()=>ev("document.readyState==='complete' && document.querySelectorAll('.destination').length===7 && document.fonts.status==='loaded'"),"document and Montserrat loaded");
     const {servicePath,serviceRoutes}=await import("../src/service-routes.js");
     const expectedRobots=fs.readFileSync(path.resolve(root,"index.html"),"utf8").match(/<meta name="robots" content="([^"]+)"/)?.[1];
     const {trips}=await import("../src/trips.js");
-    const {siteLinks, socialLinks, inquiryFor, verifiedHttps}=await import("../src/site-config.js");
-    const {photoVariants}=await import("../src/photo-variants.js");
+    const {siteLinks, socialLinks, inquiryFor, verifiedHttps, testimonialEmail}=await import("../src/site-config.js");
+    const {photoVariants,previewPhotoOmissions}=await import("../src/photo-variants.js");
     async function verifyExternalClick(selector,expectedHref) {
       await ev("window.__verifiedExternalClick=null;document.addEventListener('click',e=>{const a=e.target.closest('a');if(a?.href==="+JSON.stringify(expectedHref)+"){window.__verifiedExternalClick={href:a.href,trusted:e.isTrusted};e.preventDefault();e.stopImmediatePropagation();}},{capture:true,once:true})");
       await pointer(selector);
@@ -117,7 +117,8 @@ async function serve() {
     const serviceReady=async id=>{
       const expected=new URL(servicePath(id),url).href;
       await until(()=>ev("location.href==="+JSON.stringify(expected)+" && document.readyState==='complete' && document.querySelector('#service-title')?.textContent==="+JSON.stringify(trips[id].name)+" && document.fonts.status==='loaded'"),"service page loaded: "+id);
-      await until(()=>ev("document.querySelectorAll('h1').length===1 && !document.querySelector('[role=dialog]') && document.querySelectorAll('.service-planning-grid section').length===3 && document.querySelector('.service-image img').complete && document.querySelector('.service-image img').naturalWidth>0 && document.documentElement.scrollWidth<=innerWidth"),"service photo and responsive content ready");
+      const mediaCheck=previewPhotoOmissions.includes(id)?"!document.querySelector('.service-image')":"Boolean(document.querySelector('.service-image img')?.complete && document.querySelector('.service-image img').naturalWidth>0)";
+      await until(()=>ev("document.querySelectorAll('h1').length===1 && !document.querySelector('[role=dialog]') && document.querySelectorAll('.service-planning-grid section').length===3 && "+mediaCheck+" && document.documentElement.scrollWidth<=innerWidth"),"service content and responsive media ready");
       const crm=inquiryFor(id);
       if(crm) {
         assert.equal(await ev("document.querySelector('#detail-plan').href"),crm);
@@ -127,8 +128,8 @@ async function serve() {
       const supplier=id==="yacht"?verifiedHttps(siteLinks.ritzCarltonYachtCollection):id==="river"?verifiedHttps(siteLinks.amaWaterways):null;
       assert.equal(await ev("document.querySelector('.service-supplier a')?.href||null"),supplier);
       if(supplier===null)assert(await ev("!document.querySelector('.service-supplier') && !/link coming soon/i.test(document.body.innerText)"),"unconfigured supplier section must be completely absent");
-      const asset=await ev("new URL(document.querySelector('.service-image img').currentSrc).pathname.split('/').pop()");
-      assert(photoVariants[id].includes(asset));
+      if(!previewPhotoOmissions.includes(id)){const asset=await ev("new URL(document.querySelector('.service-image img').currentSrc).pathname.split('/').pop()");assert(photoVariants[id].includes(asset));}
+      else assert(await ev("!document.querySelector('.service-image')"));
       assert(await ev("document.title.includes("+JSON.stringify(trips[id].name)+") && Boolean(document.querySelector('footer a[href^=mailto]')) && document.querySelector('.service-contact a').getAttribute('href')==='tel:+16562253636' && document.querySelector('.service-contact').textContent.includes('Prefer a phone call?') && !document.querySelector('.service-contact a[href^=mailto]')"));
       assert(await ev("document.querySelector('.service-breadcrumb a').getBoundingClientRect().height>=44 && document.querySelector('.service-breadcrumb').getBoundingClientRect().top<innerHeight"));
       assert(await ev("(()=>{const heart=document.querySelector('.service-heading .service-save'),r=heart.getBoundingClientRect();return heart.tagName==='BUTTON' && heart.hasAttribute('aria-pressed') && Boolean(heart.getAttribute('aria-label')) && r.width>=44 && r.height>=44 && r.right<=innerWidth && !heart.closest('.service-actions') && !document.querySelector('.service-actions .shortlist-filter')})()"),"service heart is separate from primary actions, labeled and at least 44px");
@@ -140,7 +141,7 @@ async function serve() {
       await ready();
     };
     const metrics=(width,height,mobile=false)=>call("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile});
-    const dims=()=>ev("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.destinations')).gridTemplateColumns,overflow:getComputedStyle(document.querySelector('.destinations')).overflowX,cards:[...document.querySelectorAll('.destination:not([hidden])')].map(c=>({title:c.querySelector('h3').textContent,titleSize:parseFloat(getComputedStyle(c.querySelector('h3')).fontSize),tagSize:parseFloat(getComputedStyle(c.querySelector('.card-description')).fontSize),imageHeight:c.querySelector('img').getBoundingClientRect().height,top:c.getBoundingClientRect().top})),font:getComputedStyle(document.body).fontFamily,loaded:document.fonts.check('700 22px Montserrat'),portrait:document.querySelector('.advisor-portrait img').complete})");
+    const dims=()=>ev("({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,grid:getComputedStyle(document.querySelector('.destinations')).gridTemplateColumns,overflow:getComputedStyle(document.querySelector('.destinations')).overflowX,cards:[...document.querySelectorAll('.destination:not([hidden])')].map(c=>({title:c.querySelector('h3').textContent,titleSize:parseFloat(getComputedStyle(c.querySelector('h3')).fontSize),tagSize:parseFloat(getComputedStyle(c.querySelector('.card-description')).fontSize),imageHeight:c.querySelector('.card-photo').getBoundingClientRect().height,top:c.getBoundingClientRect().top})),font:getComputedStyle(document.body).fontFamily,loaded:document.fonts.check('700 22px Montserrat'),portrait:document.querySelector('.advisor-portrait img').complete})");
     async function shot(name) {
       const out=process.env.QA_OUTPUT;
       if(!out)return;
@@ -197,14 +198,14 @@ async function serve() {
     const desktopCategoryY=await ev("({section:document.querySelector('#discover').getBoundingClientRect().top+scrollY,firstCard:document.querySelector('.destination').getBoundingClientRect().top+scrollY})");assert(desktopCategoryY.firstCard<820);
     assert(await ev("document.querySelector('.hero-image img').currentSrc.endsWith('.webp') && document.querySelector('.brand-logo').currentSrc.endsWith('.webp')"));
     assert(await ev("(()=>{const preload=document.querySelector('link[rel=preload][as=image]'),img=document.querySelector('.hero-image img'),entries=performance.getEntriesByType('resource').filter(e=>e.name.includes('/beach-'));return preload.getAttribute('imagesrcset')===img.getAttribute('srcset')&&preload.getAttribute('imagesizes')===img.getAttribute('sizes')&&entries.length===1&&entries[0].name===img.currentSrc})()"));
-    assert(await ev("document.querySelectorAll('.MuiCard-root.destination').length===5  && document.querySelectorAll('.MuiAccordionSummary-root').length>0"));
+    assert(await ev("document.querySelectorAll('.MuiCard-root.destination').length===7  && document.querySelectorAll('.MuiAccordionSummary-root').length>0"));
     await ev("document.querySelectorAll('.MuiAccordionSummary-root')[1].focus()");
     await press("Enter","Enter",13);
     await until(()=>ev("document.querySelectorAll('.MuiAccordionSummary-root')[1].getAttribute('aria-expanded')==='true'"),"keyboard accordion expands");
     await press("Enter","Enter",13);
     await until(()=>ev("document.querySelectorAll('.MuiAccordionSummary-root')[1].getAttribute('aria-expanded')==='false'"),"keyboard accordion collapses");
     await ev("window.scrollTo({top:0,behavior:'instant'})");
-    assert.equal(desktop.cards.length,5);assert(desktop.cards.every(c=>c.titleSize>c.tagSize&&c.imageHeight<=221));assert(desktop.scrollWidth<=desktop.width);assert(desktop.font.includes("Montserrat")&&desktop.loaded);
+    assert.equal(desktop.cards.length,7);assert(desktop.cards.every(c=>c.titleSize>c.tagSize&&c.imageHeight<=221));assert(desktop.scrollWidth<=desktop.width);assert(desktop.font.includes("Montserrat")&&desktop.loaded);
     await shot("desktop-home");
     await shortlistWitness(pointer,"desktop-shortlist");
     await ev("document.querySelector('.shortlist-filter').focus()");await press("Enter","Enter",13);
@@ -212,7 +213,7 @@ async function serve() {
     await press("Enter","Enter",13);await until(()=>ev("document.querySelector('.shortlist-filter').getAttribute('aria-pressed')==='false'"),"keyboard returns to all trips");
     await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(350);
     await shot("desktop-categories");
-    assert.equal((await dims()).cards.length,5);
+    assert.equal((await dims()).cards.length,7);
     assert(await ev("document.querySelector('[data-compare]').disabled && document.querySelector('[data-share]').disabled && document.querySelector('#share-output').hidden"));
     await ev("window.addEventListener('pageshow',e=>window.__homeBackPersisted=e.persisted)");
     await pointer('[data-id="ocean"] .card-photo img');await serviceReady("ocean");await shot("service-ocean-desktop");
@@ -321,7 +322,7 @@ async function serve() {
     const mobileFirstTitleY=await ev("document.querySelector('.destination h3').getBoundingClientRect().top+scrollY");assert(mobileFirstTitleY<=844);assert(await ev("document.querySelector('.destination h3').getBoundingClientRect().bottom+scrollY<=844"));
     assert(await ev("document.querySelector('[data-id=couples]').getBoundingClientRect().width > document.querySelector('[data-id=ocean]').getBoundingClientRect().width*1.8 && document.querySelector('[data-id=couples] .card-copy').getBoundingClientRect().left>document.querySelector('[data-id=couples] .card-photo').getBoundingClientRect().left"));
     assert(await ev("[...document.querySelectorAll('.save')].every(b=>b.getBoundingClientRect().width>=44&&b.getBoundingClientRect().height>=44)"));
-    assert.equal(mobile.cards.length,5);assert(mobile.scrollWidth<=mobile.width);assert(mobile.cards.every(c=>c.imageHeight<=161&&c.titleSize>c.tagSize));assert(new Set(mobile.cards.map(c=>Math.round(c.top))).size>=3);
+    assert.equal(mobile.cards.length,7);assert(mobile.scrollWidth<=mobile.width);assert(mobile.cards.every(c=>c.imageHeight<=161&&c.titleSize>c.tagSize));assert(new Set(mobile.cards.map(c=>Math.round(c.top))).size>=3);
     await ev("window.scrollTo({top:0,behavior:\"instant\"})");await sleep(150);await shot("mobile-home");
     await click(".menu");assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"true");
     await click('nav a[href="#discover"]');assert.equal(await ev("document.querySelector('.menu').getAttribute('aria-expanded')"),"false");
@@ -344,7 +345,7 @@ async function serve() {
     await click("#trip-form button[type=submit]");await until(()=>ev("!document.querySelector('#trip-result').hidden"),"undecided mobile traveler can preview");
     assert(decodeURIComponent(await ev("document.querySelector('#email-draft').getAttribute('href')")).includes("Open to suggestions"));
     await click("#planner .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"mobile quote closes");
-    await metrics(320,720,true);await sleep(150);const narrow=await dims();assert(narrow.scrollWidth<=narrow.width);assert.equal(narrow.cards.length,5);await ev("window.scrollTo({top:0,behavior:'instant'})");await sleep(150);await shot("narrow-home");await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-categories");
+    await metrics(320,720,true);await sleep(150);const narrow=await dims();assert(narrow.scrollWidth<=narrow.width);assert.equal(narrow.cards.length,7);await ev("window.scrollTo({top:0,behavior:'instant'})");await sleep(150);await shot("narrow-home");await ev("document.querySelector('#discover').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-categories");
     await call("Emulation.setTouchEmulationEnabled",{enabled:true,maxTouchPoints:1});await tap('[data-id="ocean"] .card-photo img','[data-detail="ocean"]');await serviceReady("ocean");await shot("service-ocean-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='true'"),"narrow service heart saves");await shot("service-ocean-saved-narrow");await tap(".service-heading .service-save");await until(()=>ev("document.querySelector('.service-save').getAttribute('aria-pressed')==='false'"),"narrow service heart removes");await tap(".service-breadcrumb a");await ready();await call("Emulation.setTouchEmulationEnabled",{enabled:false});
     await click(heroEmail);await until(()=>ev("Boolean(document.querySelector('#planner'))"),"narrow quote opens");
     const narrowQuote=await quoteMetrics();assert(narrowQuote.formHeight<760);await shot("narrow-planner");
@@ -371,15 +372,43 @@ async function serve() {
     const actualPhotoFiles=await ev("Object.fromEntries([...document.querySelectorAll('.destination .card-photo img')].map(i=>[i.closest('.destination').dataset.id,new URL(i.currentSrc).pathname.split('/').pop()]))");
     for(const [id,file] of Object.entries(actualPhotoFiles))assert(photoVariants[id].includes(file));
     assert(await ev("[...document.querySelectorAll('.card-photo img')].every(i=>i.alt.length>12)"));
-    assert.deepEqual(await ev("Object.fromEntries([...document.querySelectorAll('.destination-interests a')].map(a=>[a.dataset.destination,a.href]))"),Object.fromEntries([["alaska",siteLinks.alaskaInquiryForm],["hawaii",siteLinks.hawaiiInquiryForm]].flatMap(([id,v])=>verifiedHttps(v)?[[id,verifiedHttps(v)]]:[])));
+    assert(await ev("!document.querySelector('.destination-interests')"));
     assert.deepEqual(await ev("Object.fromEntries([...document.querySelectorAll('.contact-links a[target=_blank]')].map(a=>[a.textContent,a.href]))"),Object.fromEntries(Object.entries(socialLinks).map(([name,url])=>[name,verifiedHttps(url)])));
     await ev("document.querySelector('.resources').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("narrow-resources");
-    if(verifiedHttps(siteLinks.alaskaInquiryForm))await verifyExternalClick('[data-destination=alaska]',verifiedHttps(siteLinks.alaskaInquiryForm));
-    if(verifiedHttps(siteLinks.hawaiiInquiryForm))await verifyExternalClick('[data-destination=hawaii]',verifiedHttps(siteLinks.hawaiiInquiryForm));
     assert(await ev("!document.querySelector('footer .photo-credits') && !document.querySelector('footer a[href*=unsplash]') && document.querySelector('footer .footer-notice').textContent.includes('Photography is for travel inspiration')"));
     await metrics(1440,900);await ev("document.querySelector('.resources').scrollIntoView({behavior:'instant'})");await sleep(150);await shot("desktop-resources");
     assert.equal(await ev("document.querySelector('meta[name=robots]').content"),expectedRobots);
     assert(await ev("document.querySelector('footer .disclosure').textContent.includes('ST46588') && !document.querySelector('#privacy').textContent.includes('GitHub Pages') && !document.querySelector('#privacy').textContent.includes('Logo and portrait') && document.querySelector('.privacy-information').textContent.includes('No inquiry is submitted by this website itself.') && document.querySelector('footer .footer-notice').textContent.includes('personalized quote')"));
+    // Two destination services are genuine routes, share the shortlist and use
+    // the exact owner-supplied consultation forms. No placeholder photo.
+    await call("Page.navigate",{url});await ready();
+    assert.deepEqual(await ev("[...document.querySelectorAll('.destination[data-category=destination] h3')].map(e=>e.textContent)"),["Hawaii vacations","Alaska vacations"]);
+    assert.deepEqual(await ev("[...document.querySelectorAll('.destination .text-only-photo')].map(e=>e.closest('.destination').dataset.id)"),previewPhotoOmissions);
+    assert(await ev("document.querySelectorAll('.destination .card-photo img').length===7-"+previewPhotoOmissions.length+" && Boolean(document.querySelector('[data-id=hawaii] img'))"));
+    const testimonialHref=verifiedHttps(siteLinks.testimonialForm)||testimonialEmail;
+    assert.equal(await ev("document.querySelector('[data-testimonial]').href"),testimonialHref);
+    assert(await ev("document.querySelector('#testimonials').textContent.includes('permission to share') && !document.querySelector('#testimonials blockquote')"));
+    await verifyExternalClick("[data-testimonial]",testimonialHref);
+    await shot("desktop-testimonials");
+    await pointer('[data-id="hawaii"] .save');await pointer('[data-id="alaska"] .save');
+    await until(()=>ev("document.querySelector('#saved-count').textContent==='2'"),"save both destinations");
+    await click('[data-share]');await until(()=>ev("document.querySelector('#share-text').value.includes('Hawaii vacations') && document.querySelector('#share-text').value.includes('Alaska vacations')"),"share both destination URLs");
+    const destinationShare=await ev("document.querySelector('#share-text').value");assert(destinationShare.includes(new URL(servicePath("hawaii"),url).href)&&destinationShare.includes(new URL(servicePath("alaska"),url).href));
+    await click('[data-compare]');await until(()=>ev("document.querySelectorAll('#comparison .comparison-card').length===2 && document.querySelector('#comparison-copy').textContent.includes('Hawaii vacations') && document.querySelector('#comparison-copy').textContent.includes('Alaska vacations')"),"comparison includes destinations");
+    await pointer("#comparison .close");await until(()=>ev("!document.querySelector('[role=dialog]')"),"close destination comparison");
+    await call("Page.reload");await ready();await until(()=>ev("document.querySelector('#saved-count').textContent==='2'"),"destination shortlist persists");
+    await pointer(".shortlist-filter");assert.deepEqual(await ev("[...document.querySelectorAll('.destination:not([hidden])')].map(c=>c.dataset.id)"),["hawaii","alaska"]);
+    await pointer('[data-id="hawaii"] .save');await pointer('[data-id="alaska"] .save');await until(()=>ev("document.querySelector('#saved-count').textContent==='0'"),"remove destinations");
+    await click(".shortlist-empty button");
+    for(const [w,h,mobile] of [[1440,900,false],[390,844,true],[320,720,true]]){
+      await metrics(w,h,mobile);await call("Page.navigate",{url});await ready();
+      await ev("document.querySelector('.destination-heading').scrollIntoView({block:'start',behavior:'instant'})");await shot("destination-cards-"+w);
+      await ev("document.querySelector('#testimonials').scrollIntoView({block:'center',behavior:'instant'})");await shot("testimonials-"+w);
+      for(const id of ["hawaii","alaska"]){
+        await call("Page.navigate",{url:new URL(servicePath(id),url).href});await serviceReady(id);assert.equal(await ev("document.querySelector('#detail-plan').href"),inquiryFor(id));await shot(id+"-service-"+w);
+      }
+    }
+    await metrics(1440,900);
     // Real internal navigation audit: every rendered same-origin anchor on all
     // six routes, including fragment targets after React mounts.
     const routeURLs=[url,...Object.keys(serviceRoutes).map(id=>new URL(servicePath(id),url).href)];
