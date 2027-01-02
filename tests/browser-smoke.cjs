@@ -549,6 +549,19 @@ async function serve() {
         quoteSpacing.push({width,route:routeURL,pairs:await measurePairs("body",count)});
         if(width!==1440)await pointer(".menu");
         if(routeURL===url){
+          const approvedBio=[
+            "I’m Dalena Taylor, owner and independent travel advisor of Taylor’d Freedom Travels LLC affiliated with Atlas Coast Travel Group. As a wife, mom/grandmother, former nurse and passionate traveler, I bring personalized care, attention to detail, and firsthand travel experience to every vacation I plan.",
+            "My travels have taken me throughout Alaska, the Mediterranean, the Caribbean, Hawaii, and the United States. I love discovering new cultures, experiencing local cuisine, and seeking out unique adventures.",
+            "I believe every vacation should reflect your interests, travel style, and budget. My goal is to provide exceptional service and thoughtfully curated experiences while helping you explore the world, Taylor’d your way!"
+          ];
+          await ev("document.querySelector('#advisor').scrollIntoView({block:'start',behavior:'instant'})");
+          await until(()=>ev("document.querySelector('.advisor-portrait img').complete && document.querySelector('.advisor-portrait img').naturalWidth>0"),"advisor portrait loaded");
+          const bio=await ev("(()=>{const section=document.querySelector('#advisor'),box=section.getBoundingClientRect(),paragraphs=[...section.querySelectorAll('p.advisor-intro')],contact=section.querySelector('#contact').getBoundingClientRect();return {heading:section.querySelector('h2').textContent,paragraphs:paragraphs.map(p=>{const r=p.getBoundingClientRect(),s=getComputedStyle(p);return {text:p.textContent,left:r.left,right:r.right,top:r.top,bottom:r.bottom,font:s.fontFamily,fontSize:parseFloat(s.fontSize),lineHeight:parseFloat(s.lineHeight),overflow:p.scrollWidth>p.clientWidth}}),box:{left:box.left,right:box.right},contactTop:contact.top,viewport:innerWidth,scrollWidth:document.documentElement.scrollWidth}})()");
+          assert.equal(bio.heading,"Meet Dalena Taylor.");
+          assert.deepEqual(bio.paragraphs.map(p=>p.text),approvedBio);
+          assert(bio.scrollWidth<=width && bio.paragraphs.every((p,i)=>p.left>=bio.box.left&&p.right<=bio.box.right&&!p.overflow&&p.font.includes("Montserrat")&&p.fontSize>13&&p.lineHeight/p.fontSize>=1.5&&(i===0||p.top-bio.paragraphs[i-1].bottom>=8))&&bio.contactTop>=bio.paragraphs.at(-1).bottom,JSON.stringify({width,bio}));
+          console.log("Verified exact three-paragraph advisor biography: "+width+"px, "+JSON.stringify(bio.paragraphs.map(p=>({fontSize:p.fontSize,lineHeight:p.lineHeight,height:p.bottom-p.top}))));
+          await shot("advisor-bio-"+width);
           await ev("document.querySelector('.advisor .quote-action-group').scrollIntoView({block:'center',behavior:'instant'})");await shot("quote-spacing-advisor-"+width);
           // Clear the isolated browser's test shortlist and save two actual styles.
           await ev("localStorage.clear()");await call("Page.reload");await ready();
@@ -590,17 +603,21 @@ async function serve() {
     assert(changed({background:"rgb(228, 242, 242)"},{background:"rgb(227, 242, 242)"}));
     assert(!changed({child:{boxShadow:"rgba(33, 91, 142, 1) 0px 0px 0px 2px"}},{child:{boxShadow:"rgb(33, 91, 142) 0px 0px 0px 2px"}}));
     const pointerMedia=()=>ev("({hover:matchMedia('(hover:hover)').matches,fine:matchMedia('(pointer:fine)').matches,coarse:matchMedia('(pointer:coarse)').matches,none:matchMedia('(pointer:none)').matches,touch:navigator.maxTouchPoints})");
+    // Read actual transition endpoints, not a fixed elapsed delay. A slow
+    // compositor can still report fractional color alpha after 220ms.
+    const settleTargetStyle=sel=>until(()=>ev("(async()=>{const e=document.querySelector("+JSON.stringify(sel)+");if(!e)return false;const frame=()=>new Promise(requestAnimationFrame),props=['backgroundColor','color','borderColor','textDecorationLine','textDecorationThickness','transform','boxShadow','outlineColor','outlineWidth'];const sample=()=>JSON.stringify([e,e.firstElementChild].filter(Boolean).map(x=>{const s=getComputedStyle(x);return props.map(p=>s[p])}));const busy=()=>e.getAnimations({subtree:true}).some(a=>a.pending||a.playState==='running');await frame();const a=sample();if(busy())return false;await frame();const b=sample();await frame();return !busy()&&a===b&&b===sample()})()"),"settled computed style (no running transition): "+sel,1500);
     const hoverTarget=async sel=>{
       await ev("document.querySelector("+JSON.stringify(sel)+").scrollIntoView({block:'center',behavior:'instant'})");
-      await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2});await sleep(220);
+      await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2});await settleTargetStyle(sel);
       const before=await inspectStyle(sel);
       const r=await ev("(()=>{const e=document.querySelector("+JSON.stringify(sel)+"),r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=document.elementFromPoint(x,y);return {x,y,hit:hit?.outerHTML.slice(0,160),containsHit:e.contains(hit)}})()");
       assert(!before.hover&&r.containsHit,JSON.stringify({sel,before,r}));
-      await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:r.x,y:r.y});await sleep(220);
+      await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:r.x,y:r.y});await settleTargetStyle(sel);
       const hover=await inspectStyle(sel),media=await pointerMedia();
       assert(hover.hover,JSON.stringify({sel,media,before,hover,r}));return {before,hover,r:{x:r.x,y:r.y},hit:r.hit,media};
     };
-    const pressTarget=async(sel,r)=>{await call("Input.dispatchMouseEvent",{type:"mousePressed",x:r.x,y:r.y,button:"left",clickCount:1});await sleep(100);const active=await inspectStyle(sel);await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2,buttons:1});await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:2,y:2,button:"left",clickCount:1});assert(active.active,"pressed "+sel);return active};
+    const pressTarget=async(sel,r)=>{await call("Input.dispatchMouseEvent",{type:"mousePressed",x:r.x,y:r.y,button:"left",clickCount:1});await settleTargetStyle(sel);const active=await inspectStyle(sel);await call("Input.dispatchMouseEvent",{type:"mouseMoved",x:2,y:2,buttons:1});await call("Input.dispatchMouseEvent",{type:"mouseReleased",x:2,y:2,button:"left",clickCount:1});assert(active.active,"pressed "+sel);return active};
+    await call("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
     const matrix=[];
     await metrics(1440,900);
     for(const routeURL of routeURLs){
@@ -664,6 +681,7 @@ async function serve() {
     await call("Emulation.setTouchEmulationEnabled",{enabled:false});
     await pointer(".hero-actions .quote-email-fallback");await until(()=>ev("Boolean(document.querySelector('#planner'))"),"interaction form open");const border=await ev("getComputedStyle(document.querySelector('#planner .MuiOutlinedInput-notchedOutline')).borderColor");assert(contrast(border,"rgb(255,255,255)")>=3&&contrast(border,"rgb(255,248,243)")>=3,"input border contrast");await pointer("#planner .close");
     console.log("Dark CTA interaction contrast: "+JSON.stringify(matrix));
+    await call("Emulation.setEmulatedMedia",{features:[]});
     // Deliberate missing path is still HTTP404; branded recovery never pretends success.
     const unknown=new URL("not-a-real-page/deep/",url).href,missing=await fetch(unknown),missingHtml=await missing.text();
     assert.equal(missing.status,404);assert(missingHtml.includes("Page not found")&&missingHtml.includes('noindex, nofollow')&&missingHtml.includes('id="recovery-home"'));

@@ -73,6 +73,7 @@ main > section h3 {letter-spacing:-.016em}
 .advisor .eyebrow,.process .eyebrow,.planning-guide .eyebrow,.closing .eyebrow{margin:0 0 7px;letter-spacing:.09em;font-size:.72rem;font-weight:650;color:var(--muted)}
 .advisor-role{margin:8px 0 12px;font-size:.85rem}
 .advisor .advisor-intro{font-size:.96rem;line-height:1.6;max-width:75ch}
+.advisor .advisor-intro + .advisor-intro{margin-top:12px}
 .advisor .contact-links{display:flex;flex-direction:row;align-items:baseline;gap:8px 22px;margin:18px 0;font-size:.86rem}
 .advisor .MuiButton-root.primary{min-height:44px;padding:10px 20px;font-size:.88rem}
 
@@ -182,6 +183,7 @@ footer .footer-notice{font-size:.79rem;line-height:1.7}
   .advisor-role{font-size:.78rem;margin:0;line-height:1.4}
   .advisor .advisor-intro,.advisor .contact-links,.advisor .quote-action-group{grid-column:1/-1}
   .advisor .advisor-intro{font-size:.86rem;line-height:1.55;margin-top:7px}
+  .advisor .advisor-intro + .advisor-intro{margin-top:0}
   .advisor .contact-links{margin:4px 0;gap:0 14px;font-size:.8rem;align-items:flex-start}
   .advisor .contact-links a{min-height:44px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
   .advisor .quote-action-group{justify-self:start}
